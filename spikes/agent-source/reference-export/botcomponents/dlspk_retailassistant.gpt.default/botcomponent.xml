@@ -1,0 +1,10 @@
+<botcomponent schemaname="dlspk_retailassistant.gpt.default">
+  <componenttype>15</componenttype>
+  <iscustomizable>0</iscustomizable>
+  <name>DL-Spike Retail Assistant</name>
+  <parentbotid>
+    <schemaname>dlspk_retailassistant</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

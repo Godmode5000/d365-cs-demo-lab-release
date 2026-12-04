@@ -1,0 +1,37 @@
+{
+  "description": "guid-without-provenance",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [
+      {
+        "value": "41d42054-d4cb-4e90-b922-2b16b37fe379",
+        "files": [
+          "agent/topics/EndofConversation.mcs.yml"
+        ],
+        "source": "Node id in the 'End of Conversation' system topic of Microsoft's Copilot Studio agent template default-2.1.0, as emitted by `pac copilot init`. Identical in every scaffold; not tenant or environment data."
+      }
+    ],
+    "urlPrefixes": [
+      {
+        "prefix": "https://login.microsoftonline.com/common/",
+        "reason": "Public Microsoft identity platform endpoint required by the connector OpenAPI securityDefinitions (authorizationUrl); not tenant-specific."
+      },
+      {
+        "prefix": "https://login.windows.net/common/",
+        "reason": "Public Microsoft identity platform endpoint required by the connector OpenAPI securityDefinitions (tokenUrl); not tenant-specific."
+      }
+    ],
+    "placeholders": [
+      "API_HOST",
+      "CONNECTOR_API_NAME",
+      "CONNECTION_ID"
+    ],
+    "generatedStateKeys": [
+      "publishedOn"
+    ]
+  },
+  "expect": {
+    "path": "/guids/0",
+    "keyword": "required"
+  }
+}

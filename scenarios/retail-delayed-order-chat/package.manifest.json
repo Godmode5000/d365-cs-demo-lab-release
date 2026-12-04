@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/package.schema.json",
+  "schemaVersion": "1.0",
+  "scenario": "scenario.json",
+  "factory": {
+    "minVersion": "0.1.0"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "role": "documentation",
+      "sha256": "c13cd5ac601ca2256bc1e8d2e53827767af0fc2e46c42e427af014866ff0f59f"
+    },
+    {
+      "path": "agent/actions/DL-SpikeDemoOrders-Getorderstatus.mcs.yml",
+      "role": "agent-source",
+      "sha256": "e2bd220917c2307fec918541f6a40684a4540da91162610ca0a906f2929e5c92"
+    },
+    {
+      "path": "agent/agent.mcs.yml",
+      "role": "agent-source",
+      "sha256": "e8bd8e7a9f8ad63e8ac795fc23c9450605a8e89dbbc3180ef6446d729338e2ea"
+    },
+    {
+      "path": "agent/connectionreferences.mcs.yml",
+      "role": "agent-source",
+      "sha256": "b79baecc7e25a3cacb1daf70be614d041b51ebb096959c18183284d09f076338"
+    },
+    {
+      "path": "agent/icon.png",
+      "role": "agent-source",
+      "sha256": "6a29ca816d96af84f29b4efc8ebd636c72afd6ca20638343a55e5315abb5d9fd"
+    },
+    {
+      "path": "agent/settings.mcs.yml",
+      "role": "agent-source",
+      "sha256": "9a8f992e17a073537ade9eb19d239dfeee731636d93d8420de8491c01a6c72c1"
+    },
+    {
+      "path": "agent/topics/ConversationStart.mcs.yml",
+      "role": "agent-source",
+      "sha256": "7ff88f2df4d109d526978d650044d939441118bc311918a1d038a7f0608cc618"
+    },
+    {
+      "path": "agent/topics/EndofConversation.mcs.yml",
+      "role": "agent-source",
+      "sha256": "e9c3e332d92e83da8d6c866a3a7e6a9b281e79ae62c46c1fbad958f0adee1380"
+    },
+    {
+      "path": "agent/topics/Escalate.mcs.yml",
+      "role": "agent-source",
+      "sha256": "c1de876f4389add3774335fa4549505d17d0f4414cd2cff24d93bdb2cd67c3db"
+    },
+    {
+      "path": "agent/topics/Fallback.mcs.yml",
+      "role": "agent-source",
+      "sha256": "9f39b3f1123cdc5c18ead1a307d3a248ff248655d94101564729c729be1ea7ed"
+    },
+    {
+      "path": "agent/topics/Goodbye.mcs.yml",
+      "role": "agent-source",
+      "sha256": "4a15a9cba0281867fa4573045f2c9b86b120bed9100c650072e1f343ed796512"
+    },
+    {
+      "path": "agent/topics/Greeting.mcs.yml",
+      "role": "agent-source",
+      "sha256": "855410aba04c6d0fea2db879fef0be9b65389df382a498e8de43192402b55c58"
+    },
+    {
+      "path": "agent/topics/MultipleTopicsMatched.mcs.yml",
+      "role": "agent-source",
+      "sha256": "2eb01c85aae18995237ba166a5e6b3eda2553f3d00d738d3ca961e9811a6dc2e"
+    },
+    {
+      "path": "agent/topics/OnError.mcs.yml",
+      "role": "agent-source",
+      "sha256": "7542290759a974aeac32b9337606a16eba6a68434081bd90db008791d96426b2"
+    },
+    {
+      "path": "agent/topics/ResetConversation.mcs.yml",
+      "role": "agent-source",
+      "sha256": "65d4d7fd2c31407f3b0011910604c5717fe533d6466e88d4bbf12c3630b7ca26"
+    },
+    {
+      "path": "agent/topics/Search.mcs.yml",
+      "role": "agent-source",
+      "sha256": "2441bc0d1a24969f786d9d4aa53df8edde6fabefb2099a1ea939cc2c3525a465"
+    },
+    {
+      "path": "agent/topics/Signin.mcs.yml",
+      "role": "agent-source",
+      "sha256": "54f01d48b21384d49cad7d9fc5a19e3fc3f03df3c9af5398a7e2a28485809801"
+    },
+    {
+      "path": "agent/topics/StartOver.mcs.yml",
+      "role": "agent-source",
+      "sha256": "a5b9305627a9a8e976dc238e676b5b825891f6ea8881d8f739770ab9bfbc6c52"
+    },
+    {
+      "path": "agent/topics/ThankYou.mcs.yml",
+      "role": "agent-source",
+      "sha256": "79d17a7a8a0ef82fda1eb47a2135b698e9aba75b4664d95bf6d4b5ac7e161b22"
+    },
+    {
+      "path": "connector/apiDefinition.swagger.json",
+      "role": "connector-definition",
+      "sha256": "758d123121b74861f4b8ae383edc3274ef1615f90099727ce9831c18d33f9f28"
+    },
+    {
+      "path": "deploymentSettings.template.json",
+      "role": "deployment-settings-template",
+      "sha256": "33809ac3c8d823b3f15a68ccb4ce43870aa4f80a7ae9d9a5074a5d66a6f43c85"
+    },
+    {
+      "path": "scenario.json",
+      "role": "scenario",
+      "sha256": "24539d2dc70e996ecfe9b7f95c27d50e8e88979a67d692c6d2cc9322ac96fcac"
+    }
+  ]
+}

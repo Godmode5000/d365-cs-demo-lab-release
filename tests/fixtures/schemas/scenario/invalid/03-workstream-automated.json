@@ -1,0 +1,358 @@
+{
+  "description": "workstream-automated",
+  "document": {
+    "schemaVersion": "1.0",
+    "id": "retail-delayed-order-chat",
+    "version": "0.1.0",
+    "title": "Retail: delayed order handled in chat",
+    "description": "A customer asks in chat why order DELAY-1001 is late. The Copilot agent looks the order up through an Entra-protected API, explains the revised delivery date, and a case is queued for follow-up.",
+    "compatibility": {
+      "namingBaseline": "m0-legacy",
+      "note": "Keeps the Milestone 0 sandbox names (DL-Spike-*) as a current-sandbox compatibility baseline. Public scenario examples use DL-Retail-*.",
+      "legacyOwnership": [
+        {
+          "key": "retail-bu",
+          "kind": "businessUnit",
+          "name": "DL-Spike Retail Demo",
+          "marker": "bu:retail-demo"
+        },
+        {
+          "key": "retail-agents",
+          "kind": "team",
+          "name": "DL-Spike Retail Agents",
+          "marker": "team:retail-agents"
+        },
+        {
+          "key": "delayed-orders-chat",
+          "kind": "queue",
+          "name": "DL-Spike Delayed Orders",
+          "marker": "queue:delayed-order"
+        },
+        {
+          "key": "delayed-order-cases",
+          "kind": "queue",
+          "name": "DL-Spike Delayed Order Cases",
+          "marker": "queue:delayed-order-cases"
+        },
+        {
+          "key": "order-api",
+          "kind": "mockApi",
+          "name": "DL-Spike Order API",
+          "marker": "mockapi:milestone0-spike"
+        }
+      ]
+    },
+    "profile": {
+      "id": "d365-cs-unified-routing-v1",
+      "minVersion": "1.0.0"
+    },
+    "bindings": [
+      {
+        "name": "DATAVERSE_URL",
+        "purpose": "Target environment"
+      },
+      {
+        "name": "AZURE_TENANT_ID",
+        "purpose": "Entra tenant for OIDC sign-in"
+      },
+      {
+        "name": "AZURE_CLIENT_ID",
+        "purpose": "Factory identity"
+      },
+      {
+        "name": "RETAIL_AGENT_UPN",
+        "purpose": "Person who acts as the demo agent (team and queue member)"
+      },
+      {
+        "name": "AZURE_SUBSCRIPTION_ID",
+        "purpose": "Azure subscription of the order API (Azure target)"
+      },
+      {
+        "name": "MOCK_API_RESOURCE_GROUP",
+        "purpose": "Azure resource group of the order API (Azure target)"
+      },
+      {
+        "name": "MOCK_API_APP_ID",
+        "purpose": "Audience of the order API"
+      },
+      {
+        "name": "CONNECTOR_APP_ID",
+        "purpose": "Connector managed identity app"
+      },
+      {
+        "name": "API_HOST",
+        "purpose": "Host of the order API"
+      },
+      {
+        "name": "CONNECTOR_API_NAME",
+        "purpose": "Admin-owned connector in this environment"
+      },
+      {
+        "name": "CONNECTOR_MI_SUBJECT",
+        "purpose": "Connector managed-identity subject to validate"
+      },
+      {
+        "name": "CONNECTION_ID",
+        "purpose": "Admin's consented connection for the order tool"
+      }
+    ],
+    "resources": {
+      "businessUnit": {
+        "key": "retail-bu",
+        "name": "DL-Spike Retail Demo",
+        "description": "Demo business unit for the retail scenario."
+      },
+      "team": {
+        "key": "retail-agents",
+        "name": "DL-Spike Retail Agents",
+        "businessUnit": "retail-bu",
+        "members": [
+          {
+            "binding": "RETAIL_AGENT_UPN"
+          }
+        ]
+      },
+      "queues": [
+        {
+          "key": "delayed-orders-chat",
+          "name": "DL-Spike Delayed Orders",
+          "type": "messaging",
+          "members": [
+            {
+              "binding": "RETAIL_AGENT_UPN"
+            }
+          ]
+        },
+        {
+          "key": "delayed-order-cases",
+          "name": "DL-Spike Delayed Order Cases",
+          "type": "records",
+          "members": [
+            {
+              "binding": "RETAIL_AGENT_UPN"
+            }
+          ]
+        }
+      ],
+      "workstream": {
+        "key": "retail-chat",
+        "name": "DL-Spike Retail Chat",
+        "channel": "chat",
+        "distribution": "push",
+        "fallbackQueue": "delayed-orders-chat",
+        "provisioning": "automated",
+        "prerequisite": "MP-WORKSTREAM"
+      },
+      "connector": {
+        "key": "orders-connector",
+        "displayName": "DL-Spike Demo Orders",
+        "definition": "connector/apiDefinition.swagger.json",
+        "auth": "entra-managed-identity",
+        "provisioning": "manual",
+        "prerequisite": "MP-CONNECTOR"
+      },
+      "mockApi": {
+        "key": "order-api",
+        "name": "DL-Spike Order API",
+        "provisioning": "automated",
+        "contract": "orders-v1"
+      },
+      "agent": {
+        "key": "retail-assistant",
+        "displayName": "DL-Spike Retail Assistant",
+        "schemaName": "dlspk_retailassistant",
+        "source": "agent",
+        "settings": {
+          "webBrowsing": false,
+          "useModelKnowledge": false
+        },
+        "tools": [
+          {
+            "key": "get-order-status",
+            "connector": "orders-connector",
+            "operationId": "GetOrder",
+            "credentials": "maker"
+          }
+        ]
+      }
+    },
+    "data": {
+      "accounts": [
+        {
+          "key": "fischer-household",
+          "name": "Fischer Household"
+        }
+      ],
+      "contacts": [
+        {
+          "key": "elena-fischer",
+          "firstName": "Elena",
+          "lastName": "Fischer",
+          "email": "elena.fischer@example.com",
+          "account": "fischer-household"
+        }
+      ],
+      "orders": [
+        {
+          "key": "order-delay-1001",
+          "orderNumber": "DELAY-1001",
+          "status": "delayed",
+          "promisedDate": "2026-11-28",
+          "revisedDate": "2026-12-05",
+          "message": "Your order DELAY-1001 is delayed because of a carrier backlog. The revised delivery date is 5 December 2026.",
+          "customer": "elena-fischer"
+        }
+      ],
+      "cases": [
+        {
+          "key": "case-delay-1001",
+          "title": "Delayed order DELAY-1001",
+          "customer": "elena-fischer",
+          "order": "order-delay-1001",
+          "queue": "delayed-order-cases",
+          "description": "Customer asked in chat about the late delivery of order DELAY-1001."
+        }
+      ]
+    },
+    "manualPrerequisites": [
+      {
+        "id": "MP-WORKSTREAM",
+        "title": "Create the chat workstream with the messaging fallback queue",
+        "procedure": "docs/manual-prerequisites.md#1-chat-workstream",
+        "validations": [
+          "V-WS-01",
+          "V-WS-02"
+        ]
+      },
+      {
+        "id": "MP-CONNECTOR",
+        "title": "Create the admin-owned connector with managed identity and add it to a solution",
+        "procedure": "docs/manual-prerequisites.md#2-admin-owned-custom-connector-with-managed-identity",
+        "validations": [
+          "V-CN-01",
+          "V-CN-02"
+        ]
+      },
+      {
+        "id": "MP-CONNECTION",
+        "title": "Create and consent the connection; record CONNECTION_ID",
+        "procedure": "docs/manual-prerequisites.md#3-connection-and-consent",
+        "validations": [
+          "V-CN-03"
+        ]
+      },
+      {
+        "id": "MP-AGENT-TOOL",
+        "title": "First-time agent tool and connection reference (only if the source import route is disproved)",
+        "procedure": "docs/manual-prerequisites.md#4-first-time-agent-tool-and-connection-reference",
+        "validations": [
+          "V-AG-01",
+          "V-AG-02"
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "id": "V-WS-01",
+        "kind": "automated",
+        "target": "retail-chat",
+        "description": "Workstream exists exactly once by name",
+        "expect": {
+          "count": 1
+        }
+      },
+      {
+        "id": "V-WS-02",
+        "kind": "automated",
+        "target": "retail-chat",
+        "description": "Workstream is live chat, push, active, with the messaging fallback queue",
+        "expect": {
+          "channel": "chat",
+          "distribution": "push",
+          "state": "active",
+          "fallbackQueue": "delayed-orders-chat"
+        }
+      },
+      {
+        "id": "V-CN-01",
+        "kind": "automated",
+        "target": "orders-connector",
+        "description": "Connector exists exactly once in Dataverse and is not factory-owned",
+        "expect": {
+          "count": 1,
+          "owner": "not-factory"
+        }
+      },
+      {
+        "id": "V-CN-02",
+        "kind": "automated",
+        "target": "orders-connector",
+        "description": "Connector uses Entra OAuth with managed identity (federated credential), not a client secret",
+        "expect": {
+          "identityProvider": "aad",
+          "clientAssertionType": "GenericFederatedIdentityCredential"
+        }
+      },
+      {
+        "id": "V-CN-03",
+        "kind": "manual",
+        "target": "orders-connector",
+        "description": "Connector Test tab GetOrder(DELAY-1001) returns delayed and the revised date",
+        "expect": {
+          "status": "delayed",
+          "revisedDate": "2026-12-05"
+        }
+      },
+      {
+        "id": "V-AG-01",
+        "kind": "automated",
+        "target": "retail-assistant",
+        "description": "Live agent settings match source (web browsing off, ungrounded answers off, Maker tool credentials)",
+        "expect": {
+          "webBrowsing": false,
+          "useModelKnowledge": false,
+          "toolCredentials": "maker"
+        }
+      },
+      {
+        "id": "V-AG-02",
+        "kind": "manual",
+        "target": "retail-assistant",
+        "description": "Test pane: 'Where is my order DELAY-1001?' answers delayed with the revised date",
+        "expect": {
+          "contains": [
+            "delayed",
+            "5 December 2026"
+          ]
+        }
+      },
+      {
+        "id": "V-AG-03",
+        "kind": "manual",
+        "target": "retail-assistant",
+        "description": "Test pane: an off-topic question is not answered from model knowledge"
+      },
+      {
+        "id": "V-CS-01",
+        "kind": "automated",
+        "target": "case-delay-1001",
+        "description": "Case for Elena Fischer exists in the records queue exactly once",
+        "expect": {
+          "queue": "delayed-order-cases",
+          "activeQueueItems": 1
+        }
+      }
+    ],
+    "reset": {
+      "dataOrder": [
+        "cases",
+        "contacts",
+        "accounts"
+      ]
+    }
+  },
+  "expect": {
+    "path": "/resources/workstream/provisioning",
+    "keyword": "const"
+  }
+}

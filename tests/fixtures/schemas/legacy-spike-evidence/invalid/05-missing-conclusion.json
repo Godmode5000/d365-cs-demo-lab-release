@@ -1,0 +1,33 @@
+{
+  "description": "missing-conclusion",
+  "document": {
+    "spike": "s1",
+    "scope": "spike",
+    "failing": [],
+    "remaining": [],
+    "manualEvidenceRequired": [],
+    "assertions": [
+      {
+        "id": "S1-01",
+        "description": "OIDC token accepted",
+        "expected": "200",
+        "actual": "200",
+        "status": "pass",
+        "at": "2026-12-02T12:00:00Z"
+      }
+    ],
+    "notes": [],
+    "ledger": [],
+    "githubEnvironment": "development",
+    "runId": "1",
+    "commit": "abc",
+    "actor": "bot",
+    "dryRun": false,
+    "startedAt": "2026-12-02T12:00:00Z",
+    "finishedAt": "2026-12-02T12:00:01Z"
+  },
+  "expect": {
+    "path": "/",
+    "keyword": "required"
+  }
+}

@@ -1,0 +1,3 @@
+connectionReferences:
+  - connectionReferenceLogicalName: dlspk_retailassistant.__CONNECTOR_API_NAME__.__CONNECTION_ID__
+    connectorId: /providers/Microsoft.PowerApps/apis/__CONNECTOR_API_NAME__

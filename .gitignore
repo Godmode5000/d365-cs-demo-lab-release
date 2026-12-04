@@ -1,0 +1,18 @@
+# Local-only / never commit
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.vscode/settings.json
+*.snk
+*.pfx
+*.pem
+*.key
+*.publishsettings
+local.settings.json
+node_modules/
+dist/
+out/
+*.zip
+spikes/_evidence-local/
+/evidence/

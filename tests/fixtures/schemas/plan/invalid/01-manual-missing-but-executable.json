@@ -1,0 +1,59 @@
+{
+  "description": "manual-missing-but-executable",
+  "document": {
+    "schemaVersion": "1.0",
+    "scenario": {
+      "id": "retail-delayed-order-chat",
+      "version": "0.1.0"
+    },
+    "githubEnvironment": "development",
+    "createdAt": "2026-12-02T12:00:00Z",
+    "packageHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bindings": {
+      "contractVersion": "1.0.0",
+      "fingerprint": "hmac-sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "keyId": "0123456789abcdef",
+      "names": [
+        "DATAVERSE_URL",
+        "RETAIL_AGENT_UPN"
+      ]
+    },
+    "observedHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "planHash": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "executable": true,
+    "blockers": [],
+    "warnings": [],
+    "actions": [
+      {
+        "resourceKey": "retail-bu",
+        "kind": "businessUnit",
+        "decision": "reuse-owned",
+        "reason": "owned and equal"
+      },
+      {
+        "resourceKey": "retail-chat",
+        "kind": "workstream",
+        "decision": "manual-present",
+        "reason": "admin-provisioned workstream found; advisory drift in name",
+        "diff": [
+          {
+            "field": "name",
+            "severity": "advisory",
+            "desired": "DL-Retail-Chat",
+            "observed": "dl-retail-chat"
+          }
+        ]
+      },
+      {
+        "resourceKey": "orders-connector",
+        "kind": "connector",
+        "decision": "manual-missing",
+        "reason": "no connector with the display name"
+      }
+    ]
+  },
+  "expect": {
+    "path": "/executable",
+    "keyword": "const"
+  }
+}

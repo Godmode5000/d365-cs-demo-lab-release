@@ -1,0 +1,25 @@
+kind: TaskDialog
+modelDisplayName: Get order status
+modelDescription: Looks up the status of a customer's order by order number (for example DELAY-1001), including the promised and revised delivery dates.
+outputs:
+  - propertyName: customerKey
+
+  - propertyName: message
+
+  - propertyName: orderNumber
+
+  - propertyName: promisedDate
+
+  - propertyName: revisedDate
+
+  - propertyName: status
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: dlspk_retailassistant.__CONNECTOR_API_NAME__.__CONNECTION_ID__
+  connectionProperties:
+    mode: Maker
+
+  operationId: GetOrder
+
+outputMode: All

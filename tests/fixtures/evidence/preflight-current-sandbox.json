@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0",
+  "step": "preflight",
+  "scope": "preflight",
+  "conclusion": "fail",
+  "failing": [
+    "V-AG-01 (fail): Live agent settings match source",
+    "PF-PLAN-01 (fail): Plan is executable (no conflict, required drift, missing prerequisite or unsupported item)"
+  ],
+  "remaining": [],
+  "manualEvidenceRequired": [
+    "V-CN-03 (manual-evidence-required): Connector Test tab GetOrder(DELAY-1001)"
+  ],
+  "assertions": [
+    {
+      "id": "PF-ID-01",
+      "description": "OIDC identity is bound to the factory application user",
+      "status": "pass",
+      "expected": "bound",
+      "actual": "bound",
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "PF-ID-02",
+      "description": "Factory roles are on the allow-list (never System Administrator)",
+      "status": "pass",
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "PF-PROFILE-01",
+      "description": "Profile d365-cs-unified-routing-v1 tables and solutions present",
+      "status": "pass",
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "PF-BIND-01",
+      "description": "Required bindings resolved",
+      "status": "pass",
+      "expected": "resolved",
+      "actual": {
+        "DATAVERSE_URL": "<DATAVERSE_URL>",
+        "resolved": 12
+      },
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "V-WS-01",
+      "description": "Workstream exists exactly once by name",
+      "status": "pass",
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "V-AG-01",
+      "description": "Live agent settings match source",
+      "status": "fail",
+      "expected": {
+        "useModelKnowledge": false
+      },
+      "actual": {
+        "useModelKnowledge": true
+      },
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "V-CN-03",
+      "description": "Connector Test tab GetOrder(DELAY-1001)",
+      "status": "manual-evidence-required",
+      "at": "2026-12-02T12:00:05Z"
+    },
+    {
+      "id": "PF-PLAN-01",
+      "description": "Plan is executable (no conflict, required drift, missing prerequisite or unsupported item)",
+      "status": "fail",
+      "expected": {
+        "executable": true
+      },
+      "actual": {
+        "executable": false,
+        "blockers": 1
+      },
+      "at": "2026-12-02T12:00:09Z"
+    }
+  ],
+  "notes": [
+    "Provisional bindings (pending M0-B): CONNECTOR_API_NAME, CONNECTOR_MI_SUBJECT, CONNECTION_ID."
+  ],
+  "scenario": {
+    "id": "retail-delayed-order-chat",
+    "version": "0.1.0"
+  },
+  "packageHash": "sha256:638970c68ebebb2fece154d950e5c7a4f56ebde39b0425ef55372fb78a29b8c5",
+  "planHash": "sha256:9ca0f9aee5f6d7e79cbcb9ba8fabaea5208920913f190ac10cf37b50ea6910c7",
+  "bindingsFingerprint": "hmac-sha256:865e45ae51e287deda83955bc2134224d033391daf7283e3d431775f1dc5bb52",
+  "planSummary": {
+    "executable": false,
+    "blockers": 1,
+    "warnings": 0,
+    "decisions": {
+      "reuse-owned": 5,
+      "manual-present": 2,
+      "manual-drift": 1,
+      "create": 3
+    }
+  },
+  "githubEnvironment": "development",
+  "runId": "4700000001",
+  "commit": "0a1b2c3",
+  "startedAt": "2026-12-02T12:00:00Z",
+  "finishedAt": "2026-12-02T12:00:09Z"
+}

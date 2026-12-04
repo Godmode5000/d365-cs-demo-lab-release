@@ -1,0 +1,84 @@
+name: "Validate scenario (read-only)"
+
+# Read-only by construction: GET-only Dataverse client, allow-listed read-only az commands, no write inputs, no
+# confirmation needed. Produces a plan and strict, redacted evidence. Never changes the target environment.
+#
+# Secret scope (owner requirement): no identifier or key is a job-level environment variable.
+#  - tenant/client/subscription IDs: only the Azure login step (as action inputs);
+#  - resolved bindings and DL_BINDING_FINGERPRINT_KEY: only the read-only preflight step;
+#  - npm ci, offline validation and artifact upload receive no sensitive values.
+# Identifiers are read from GitHub Environment SECRETS only (no variable fallback), so a live run fails closed if an
+# identifier has not been moved to a secret.
+#
+# Owner attestations (Milestone 2 Slice 3): the newest successful attest.yml run per manual validation is read through
+# the GET-only GitHub API (actions: read, deployments: read) and verified (provenance, package, environment, subject
+# hash). demo-ready requires every automated check to pass AND current owner-attested passes for every manual check.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment"
+        required: true
+        default: development
+        type: string
+      scenario:
+        description: "Scenario package directory"
+        required: true
+        default: scenarios/retail-delayed-order-chat
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read        # read attestation runs and artifacts (GET only)
+  deployments: read    # verify each attestation run deployed to this GitHub Environment
+
+concurrency:
+  group: validate-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies (no lifecycle scripts)
+        run: npm ci --no-fund --ignore-scripts
+      - name: Validate the scenario package (offline)
+        run: npm run validate:scenarios
+      - name: Sign in with GitHub OIDC (no secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+      - name: Read-only validation
+        env:
+          SCENARIO_DIR: ${{ inputs.scenario }}   # passed via env, validated by the CLI (no script injection)
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          GH_API_TOKEN: ${{ github.token }}   # read-only attestation lookup
+          DATAVERSE_URL: ${{ secrets.DATAVERSE_URL }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          MOCK_API_RESOURCE_GROUP: ${{ secrets.MOCK_API_RESOURCE_GROUP }}
+          MOCK_API_APP_ID: ${{ secrets.MOCK_API_APP_ID }}
+          CONNECTOR_APP_ID: ${{ secrets.CONNECTOR_APP_ID }}
+          RETAIL_AGENT_UPN: ${{ secrets.RETAIL_AGENT_UPN }}
+          CONNECTION_ID: ${{ secrets.CONNECTION_ID }}
+          DL_BINDING_FINGERPRINT_KEY: ${{ secrets.DL_BINDING_FINGERPRINT_KEY }}
+        run: node factory/src/cli/preflight.ts "$SCENARIO_DIR" --validate
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: validation-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn

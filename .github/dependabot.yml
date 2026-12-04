@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    ignore:
+      # @types/node tracks the runtime major (Node 24 for the factory); raise it together with node-version and engines.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: /spikes/mock-api
+    schedule: { interval: weekly }
+    ignore:
+      # @types/node tracks the Azure Functions runtime major (Node 22, infra/main.bicep).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

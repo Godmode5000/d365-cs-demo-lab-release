@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dl-demolab:schema:scenario:1",
+  "title": "Demo Lab scenario",
+  "description": "Declarative, environment-neutral scenario. Environment-specific values are referenced by binding NAME only (see bindings.schema.json); business content such as fictional customers, queue names and order numbers is ordinary declarative data. The factory additionally runs an environment-value check (factory/src/schema/environment-values.ts) because JSON Schema cannot express that rule across all strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "version", "title", "profile", "bindings", "resources", "manualPrerequisites", "validations", "reset"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": "1.0" },
+    "id": { "$ref": "#/$defs/key" },
+    "version": { "$ref": "#/$defs/semver" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+    "description": { "type": "string", "maxLength": 2000 },
+    "compatibility": {
+      "description": "Declares a legacy naming baseline. 'm0-legacy' keeps the Milestone 0 sandbox names (DL-Spike-*) so read-only preflight can match the current sandbox. New and public scenarios must not declare it and must not use DL-Spike names (use DL-Retail-*).",
+      "type": "object", "additionalProperties": false, "required": ["namingBaseline", "note"],
+      "properties": {
+        "namingBaseline": { "const": "m0-legacy" }, "note": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "legacyOwnership": {
+          "description": "One-time map from scenario keys to the known Milestone 0 ownership markers. Adoption requires the factory marker, this exact marker (from the factory's fixed list of known M0 markers), the same resource type and the exact name. Never by name alone. Remove after apply migrates the markers.",
+          "type": "array", "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "kind", "name", "marker"],
+            "properties": {
+              "key": { "$ref": "#/$defs/key" }, "kind": { "enum": ["businessUnit", "team", "queue", "mockApi"] },
+              "name": { "$ref": "#/$defs/displayName" }, "marker": { "type": "string", "pattern": "^(bu|team|queue|mockapi):[a-z0-9-]{2,62}$" }
+            }
+          }
+        }
+      }
+    },
+    "profile": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": { "id": { "$ref": "#/$defs/key" }, "minVersion": { "$ref": "#/$defs/semver" } }
+    },
+    "bindings": {
+      "description": "Environment bindings this scenario needs, by NAME. Values are never part of a scenario.",
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["name", "purpose"],
+        "properties": { "name": { "$ref": "#/$defs/bindingName" }, "purpose": { "type": "string", "minLength": 3, "maxLength": 200 } }
+      }
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false, "required": ["businessUnit", "team", "queues"],
+      "properties": {
+        "businessUnit": {
+          "type": "object", "additionalProperties": false, "required": ["key", "name"],
+          "properties": { "key": { "$ref": "#/$defs/key" }, "name": { "$ref": "#/$defs/displayName" }, "description": { "type": "string", "maxLength": 500 } }
+        },
+        "team": {
+          "type": "object", "additionalProperties": false, "required": ["key", "name", "businessUnit"],
+          "properties": {
+            "key": { "$ref": "#/$defs/key" }, "name": { "$ref": "#/$defs/displayName" }, "businessUnit": { "$ref": "#/$defs/key" },
+            "members": { "type": "array", "items": { "$ref": "#/$defs/principalRef" } }
+          }
+        },
+        "queues": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "name", "type"],
+            "properties": {
+              "key": { "$ref": "#/$defs/key" }, "name": { "$ref": "#/$defs/displayName" },
+              "type": { "enum": ["messaging", "records"], "description": "Unified Routing queue type. Cases can only be queued in records queues (Milestone 0 finding 1)." },
+              "members": { "type": "array", "items": { "$ref": "#/$defs/principalRef" } }
+            }
+          }
+        },
+        "workstream": {
+          "type": "object", "additionalProperties": false, "required": ["key", "name", "channel", "distribution", "fallbackQueue", "provisioning", "prerequisite"],
+          "properties": {
+            "key": { "$ref": "#/$defs/key" }, "name": { "$ref": "#/$defs/displayName" },
+            "channel": { "enum": ["chat"] }, "distribution": { "enum": ["push", "pick"] },
+            "fallbackQueue": { "$ref": "#/$defs/key" },
+            "provisioning": { "const": "manual", "description": "Workstreams cannot be created by the factory identity (Milestone 0 finding 11)." },
+            "prerequisite": { "$ref": "#/$defs/prerequisiteId" }
+          }
+        },
+        "connector": {
+          "type": "object", "additionalProperties": false, "required": ["key", "displayName", "definition", "auth", "provisioning", "prerequisite"],
+          "properties": {
+            "key": { "$ref": "#/$defs/key" }, "displayName": { "$ref": "#/$defs/displayName" },
+            "definition": { "$ref": "#/$defs/packagePath" },
+            "auth": { "enum": ["entra-managed-identity"] },
+            "provisioning": { "const": "manual", "description": "Connector auth must live on an admin-owned connector (Milestone 0 finding 16)." },
+            "prerequisite": { "$ref": "#/$defs/prerequisiteId" }
+          }
+        },
+        "mockApi": {
+          "description": "Deterministic order API on Azure Functions (Bicep, OIDC deploy; proven in S5). Requires the Azure target bindings, which are therefore always fingerprinted.",
+          "type": "object", "additionalProperties": false, "required": ["key", "name", "provisioning", "contract"],
+          "properties": {
+            "key": { "$ref": "#/$defs/key" }, "name": { "$ref": "#/$defs/displayName" },
+            "provisioning": { "const": "automated" }, "contract": { "enum": ["orders-v1"] }
+          }
+        },
+        "agent": {
+          "type": "object", "additionalProperties": false, "required": ["key", "displayName", "schemaName", "source", "settings", "tools"],
+          "properties": {
+            "key": { "$ref": "#/$defs/key" }, "displayName": { "$ref": "#/$defs/displayName" },
+            "schemaName": { "type": "string", "pattern": "^[a-z][a-z0-9]{1,7}_[a-z0-9_]{1,60}$" },
+            "source": { "$ref": "#/$defs/packagePath" },
+            "settings": {
+              "type": "object", "additionalProperties": false, "required": ["webBrowsing", "useModelKnowledge"],
+              "properties": { "webBrowsing": { "type": "boolean" }, "useModelKnowledge": { "type": "boolean" } }
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["key", "connector", "operationId", "credentials"],
+                "properties": {
+                  "key": { "$ref": "#/$defs/key" }, "connector": { "$ref": "#/$defs/key" },
+                  "operationId": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$" },
+                  "credentials": { "enum": ["maker", "invoker"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "data": {
+      "description": "Fictional demo data. Owned by the factory; deleted by data reset.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "accounts": { "type": "array", "items": { "$ref": "#/$defs/account" } },
+        "contacts": { "type": "array", "items": { "$ref": "#/$defs/contact" } },
+        "cases": { "type": "array", "items": { "$ref": "#/$defs/case" } },
+        "orders": { "type": "array", "items": { "$ref": "#/$defs/order" } }
+      }
+    },
+    "manualPrerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "title", "procedure", "validations"],
+        "properties": {
+          "id": { "$ref": "#/$defs/prerequisiteId" }, "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+          "procedure": { "type": "string", "pattern": "^docs/[a-z0-9/_-]+\\.md(#[a-z0-9-]+)?$" },
+          "validations": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/validationId" } }
+        }
+      }
+    },
+    "validations": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "kind", "description"],
+        "properties": {
+          "id": { "$ref": "#/$defs/validationId" },
+          "kind": { "enum": ["automated", "manual"] },
+          "target": { "$ref": "#/$defs/key" },
+          "description": { "type": "string", "minLength": 5, "maxLength": 300 },
+          "expect": { "type": "object", "description": "Pass criteria as data, interpreted by the validator for the target kind." }
+        }
+      }
+    },
+    "reset": {
+      "type": "object", "additionalProperties": false, "required": ["dataOrder"],
+      "properties": { "dataOrder": { "type": "array", "uniqueItems": true, "items": { "enum": ["cases", "contacts", "accounts"] } } }
+    }
+  },
+  "$defs": {
+    "key": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$" },
+    "bindingName": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$" },
+    "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+    "packagePath": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$" },
+    "prerequisiteId": { "type": "string", "pattern": "^MP-[A-Z0-9-]{2,40}$" },
+    "validationId": { "type": "string", "pattern": "^V-[A-Z0-9-]{2,40}$" },
+    "principalRef": {
+      "type": "object", "additionalProperties": false, "required": ["binding"],
+      "properties": { "binding": { "$ref": "#/$defs/bindingName" } }
+    },
+    "account": {
+      "type": "object", "additionalProperties": false, "required": ["key", "name"],
+      "properties": { "key": { "$ref": "#/$defs/key" }, "name": { "$ref": "#/$defs/displayName" } }
+    },
+    "contact": {
+      "type": "object", "additionalProperties": false, "required": ["key", "firstName", "lastName"],
+      "properties": {
+        "key": { "$ref": "#/$defs/key" }, "firstName": { "type": "string", "minLength": 1, "maxLength": 50 }, "lastName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "description": "Fictional address; the environment-value check requires a reserved example domain (RFC 2606)." }, "account": { "$ref": "#/$defs/key" }
+      }
+    },
+    "case": {
+      "type": "object", "additionalProperties": false, "required": ["key", "title", "customer"],
+      "properties": {
+        "key": { "$ref": "#/$defs/key" }, "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "customer": { "$ref": "#/$defs/key" }, "order": { "$ref": "#/$defs/key" }, "queue": { "$ref": "#/$defs/key" },
+        "description": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "order": {
+      "type": "object", "additionalProperties": false, "required": ["key", "orderNumber", "status"],
+      "properties": {
+        "key": { "$ref": "#/$defs/key" }, "orderNumber": { "type": "string", "pattern": "^[A-Z]{2,10}-\\d{3,6}$" },
+        "status": { "enum": ["on-time", "delayed", "delivered", "cancelled"] },
+        "promisedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "revisedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "message": { "type": "string", "maxLength": 500 }, "customer": { "$ref": "#/$defs/key" }
+      }
+    }
+  }
+}

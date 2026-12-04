@@ -1,0 +1,121 @@
+name: "Attest manual validation (owner)"
+
+# Milestone 2 Slice 3: the repository owner records the result of ONE manual validation they performed (connector
+# Test tab, agent test pane). This workflow changes nothing: Dataverse is read with the GET-only client and GitHub with
+# the GET-only API. Its only output is a strict, redacted attestation artifact bound to the scenario package, this
+# GitHub Environment and an HMAC hash of the observed subject (validate.yml treats a changed subject as stale).
+# development sandbox exception only (typed ATTEST, private repository). Recorded as "owner-attested", the owner's own
+# observation. No identity is recorded; the run id is the audit link.
+# Public-preview hardening: the `write-guard` job runs first, without the GitHub Environment, secrets or OIDC, and
+# refuses unless the write gate passes (private repository: development sandbox exception; public repository: only the
+# full independent-review configuration and a protected main). The job that receives credentials needs it.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment (owner attestation: development only)"
+        required: true
+        default: development
+        type: string
+      scenario:
+        description: "Scenario package directory"
+        required: true
+        default: scenarios/retail-delayed-order-chat
+        type: string
+      validation_id:
+        description: "Manual validation you performed"
+        required: true
+        type: choice
+        options: [V-CN-03, V-AG-02, V-AG-03]
+      result:
+        description: "What you observed"
+        required: true
+        type: choice
+        options: [pass, fail]
+      confirm:
+        description: "Type ATTEST to confirm you performed this check yourself just now (required)"
+        required: true
+        type: string
+      note:
+        description: "Optional plain-words note (letters, digits, . , ; : ! ? ( ) ' - only; max 200; no names, ids or URLs)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: attest-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  write-guard:
+    name: "Write gate before credentials (private: development sandbox exception; public: independent review only)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # read the GitHub Environment protection rules and branch policies (GET only)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Refuse before credentials unless the write gate passes
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_API_TOKEN: ${{ github.token }}
+        run: node factory/src/cli/write-guard.ts attest
+
+  attest:
+    needs: write-guard
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies (no lifecycle scripts)
+        run: npm ci --no-fund --ignore-scripts
+      - name: Validate the scenario package (offline)
+        run: npm run validate:scenarios
+      - name: Sign in with GitHub OIDC (no secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+      - name: Record owner attestation (read-only)
+        env:
+          SCENARIO_DIR: ${{ inputs.scenario }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          VALIDATION_ID: ${{ inputs.validation_id }}
+          RESULT: ${{ inputs.result }}
+          NOTE: ${{ inputs.note }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_API_TOKEN: ${{ github.token }}
+          DATAVERSE_URL: ${{ secrets.DATAVERSE_URL }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          MOCK_API_RESOURCE_GROUP: ${{ secrets.MOCK_API_RESOURCE_GROUP }}
+          MOCK_API_APP_ID: ${{ secrets.MOCK_API_APP_ID }}
+          CONNECTOR_APP_ID: ${{ secrets.CONNECTOR_APP_ID }}
+          RETAIL_AGENT_UPN: ${{ secrets.RETAIL_AGENT_UPN }}
+          CONNECTION_ID: ${{ secrets.CONNECTION_ID }}
+          DL_BINDING_FINGERPRINT_KEY: ${{ secrets.DL_BINDING_FINGERPRINT_KEY }}
+        run: node factory/src/cli/attest.ts "$SCENARIO_DIR"
+      - name: Upload attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attestation-${{ inputs.validation_id }}-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error

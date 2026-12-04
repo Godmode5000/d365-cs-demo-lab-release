@@ -1,0 +1,29 @@
+{
+  "$schema": "../schemas/profile.schema.json",
+  "schemaVersion": "1.0",
+  "id": "d365-cs-unified-routing-v1",
+  "version": "1.0.0",
+  "title": "Dynamics 365 Customer Service with Unified Routing, Omnichannel Chat and Copilot Studio",
+  "requires": {
+    "tables": [
+      { "logicalName": "incident", "entitySet": "incidents" },
+      { "logicalName": "queue", "entitySet": "queues" },
+      { "logicalName": "queueitem", "entitySet": "queueitems" },
+      { "logicalName": "msdyn_liveworkstream", "entitySet": "msdyn_liveworkstreams" },
+      { "logicalName": "msdyn_ocliveworkitem", "entitySet": "msdyn_ocliveworkitems" },
+      { "logicalName": "msdyn_decisionruleset", "entitySet": "msdyn_decisionrulesets" },
+      { "logicalName": "knowledgearticle", "entitySet": "knowledgearticles" },
+      { "logicalName": "bot", "entitySet": "bots" },
+      { "logicalName": "botcomponent", "entitySet": "botcomponents" }
+    ],
+    "solutions": [
+      { "uniqueName": "UnifiedRouting" },
+      { "uniqueName": "OmnichannelChat" },
+      { "uniqueName": "msdyn_CustomerServiceWorkspace" }
+    ]
+  },
+  "identity": {
+    "allowedRoles": ["DL Demo Lab Factory (spike)", "Omnichannel administrator", "System Customizer", "Bot Author", "Environment Maker"],
+    "forbiddenRoles": ["System Administrator"]
+  }
+}

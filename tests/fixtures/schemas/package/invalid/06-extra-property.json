@@ -1,0 +1,22 @@
+{
+  "description": "extra-property",
+  "document": {
+    "schemaVersion": "1.0",
+    "scenario": "scenario.json",
+    "factory": {
+      "minVersion": "0.1.0"
+    },
+    "files": [
+      {
+        "path": "scenario.json",
+        "role": "scenario",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "environmentUrl": "https://example.crm.dynamics.com"
+  },
+  "expect": {
+    "path": "/",
+    "keyword": "additionalProperties"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "description": "legacy-spike-field-rejected",
+  "document": {
+    "schemaVersion": "1.0",
+    "step": "preflight",
+    "scope": "preflight",
+    "conclusion": "preflight-complete",
+    "failing": [],
+    "remaining": [],
+    "manualEvidenceRequired": [],
+    "assertions": [
+      {
+        "id": "PF-ID-01",
+        "description": "OIDC identity bound to the factory application user",
+        "expected": "bound",
+        "actual": "bound",
+        "status": "pass",
+        "at": "2026-12-02T12:00:00Z"
+      }
+    ],
+    "notes": [],
+    "scenario": {
+      "id": "retail-delayed-order-chat",
+      "version": "0.1.0"
+    },
+    "packageHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "planHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "bindingsFingerprint": "hmac-sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "githubEnvironment": "development",
+    "runId": "1234567890",
+    "commit": "0123abc",
+    "startedAt": "2026-12-02T12:00:00Z",
+    "finishedAt": "2026-12-02T12:00:01Z",
+    "spike": "s1"
+  },
+  "expect": {
+    "path": "/",
+    "keyword": "additionalProperties"
+  }
+}

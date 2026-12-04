@@ -1,0 +1,18 @@
+{
+  "description": "placeholder-lowercase",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [],
+    "urlPrefixes": [],
+    "placeholders": [
+      "api_host"
+    ],
+    "generatedStateKeys": [
+      "publishedOn"
+    ]
+  },
+  "expect": {
+    "path": "/placeholders/0",
+    "keyword": "pattern"
+  }
+}

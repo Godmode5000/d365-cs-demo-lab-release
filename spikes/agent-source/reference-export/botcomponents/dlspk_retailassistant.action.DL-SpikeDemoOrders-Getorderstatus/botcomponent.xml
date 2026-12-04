@@ -1,0 +1,10 @@
+<botcomponent schemaname="dlspk_retailassistant.action.DL-SpikeDemoOrders-Getorderstatus">
+  <componenttype>9</componenttype>
+  <iscustomizable>0</iscustomizable>
+  <name>DL-Spike Demo Orders - Get order status</name>
+  <parentbotid>
+    <schemaname>dlspk_retailassistant</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

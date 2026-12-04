@@ -1,0 +1,218 @@
+{
+  "$schema": "../schemas/bindings.schema.json",
+  "schemaVersion": "1.0",
+  "contractVersion": "1.1.0",
+  "fingerprint": {
+    "algorithm": "HMAC-SHA256",
+    "keySecretName": "DL_BINDING_FINGERPRINT_KEY",
+    "minKeyBytes": 32
+  },
+  "bindings": [
+    {
+      "name": "DATAVERSE_URL",
+      "description": "Target Dataverse environment URL.",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "*"
+      ],
+      "usedBy": [
+        "preflight",
+        "plan",
+        "apply",
+        "validate",
+        "reset"
+      ]
+    },
+    {
+      "name": "AZURE_TENANT_ID",
+      "description": "Microsoft Entra tenant of the target environment.",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "*"
+      ],
+      "usedBy": [
+        "preflight",
+        "plan",
+        "apply",
+        "validate",
+        "reset"
+      ]
+    },
+    {
+      "name": "AZURE_CLIENT_ID",
+      "description": "Factory app registration (federated credential only, no secret).",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "*"
+      ],
+      "usedBy": [
+        "preflight",
+        "plan",
+        "apply",
+        "validate",
+        "reset"
+      ]
+    },
+    {
+      "name": "AZURE_SUBSCRIPTION_ID",
+      "description": "Subscription that hosts the mock API resource group.",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "mockApi"
+      ],
+      "usedBy": [
+        "apply",
+        "validate"
+      ]
+    },
+    {
+      "name": "MOCK_API_RESOURCE_GROUP",
+      "description": "Resource group of the mock API (the factory identity is Contributor on it only).",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "mockApi"
+      ],
+      "usedBy": [
+        "apply",
+        "validate"
+      ]
+    },
+    {
+      "name": "MOCK_API_APP_ID",
+      "description": "Mock API app registration (token audience).",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "mockApi",
+        "connector"
+      ],
+      "usedBy": [
+        "preflight",
+        "validate"
+      ]
+    },
+    {
+      "name": "CONNECTOR_APP_ID",
+      "description": "Connector app registration used by the admin-owned connector's managed identity.",
+      "source": "github-variable-or-secret",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "connector"
+      ],
+      "usedBy": [
+        "preflight",
+        "validate"
+      ]
+    },
+    {
+      "name": "RETAIL_AGENT_UPN",
+      "description": "Sign-in name of the person who acts as the demo agent.",
+      "source": "github-secret",
+      "sensitivity": "personal",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [],
+      "usedBy": [
+        "preflight",
+        "plan",
+        "apply"
+      ]
+    },
+    {
+      "name": "API_HOST",
+      "description": "Host name of the deployed mock API.",
+      "source": "discovered",
+      "sensitivity": "identifier",
+      "provisional": false,
+      "fingerprinted": true,
+      "requiredFor": [
+        "mockApi",
+        "connector"
+      ],
+      "discovery": {
+        "from": "azure-resource-group",
+        "selector": "Function App whose name starts with dl-demolab-",
+        "field": "defaultHostName"
+      },
+      "usedBy": [
+        "apply",
+        "replication"
+      ]
+    },
+    {
+      "name": "CONNECTOR_API_NAME",
+      "description": "Environment-specific API name of the admin-owned connector.",
+      "source": "discovered",
+      "sensitivity": "identifier",
+      "provisional": true,
+      "fingerprinted": true,
+      "requiredFor": [
+        "connector"
+      ],
+      "discovery": {
+        "from": "dataverse",
+        "selector": "connectors where displayname equals the scenario connector displayName (exactly one, not factory-owned)",
+        "field": "connectorinternalid"
+      },
+      "usedBy": [
+        "preflight",
+        "plan",
+        "replication"
+      ]
+    },
+    {
+      "name": "CONNECTOR_MI_SUBJECT",
+      "description": "Managed-identity subject of the admin-owned connector (federated credential on the connector app).",
+      "source": "discovered",
+      "sensitivity": "identifier",
+      "provisional": true,
+      "fingerprinted": true,
+      "requiredFor": [
+        "connector"
+      ],
+      "discovery": {
+        "from": "dataverse",
+        "selector": "connectors where displayname equals the scenario connector displayName",
+        "field": "connectionparameters.token.oAuthSettings.properties.FederatedIdentityCredentials.Subject"
+      },
+      "usedBy": [
+        "preflight",
+        "validate"
+      ]
+    },
+    {
+      "name": "CONNECTION_ID",
+      "description": "Connection created and consented by the admin for the connector.",
+      "source": "manual-then-secret",
+      "sensitivity": "identifier",
+      "provisional": true,
+      "fingerprinted": true,
+      "requiredFor": [
+        "agent"
+      ],
+      "usedBy": [
+        "plan",
+        "replication"
+      ]
+    }
+  ]
+}

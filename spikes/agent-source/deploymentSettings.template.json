@@ -1,0 +1,16 @@
+{
+  "EnvironmentVariables": [],
+  "ConnectionReferences": [
+    {
+      "LogicalName": "dlspk_retailassistant.__CONNECTOR_API_NAME__.__CONNECTION_ID__",
+      "ConnectionId": "__CONNECTION_ID__",
+      "ConnectorId": "/providers/Microsoft.PowerApps/apis/__CONNECTOR_API_NAME__"
+    }
+  ],
+  "CopilotAgents": [
+    {
+      "AadGroupId": "00000000-0000-0000-0000-000000000000",
+      "Name": "dlspk_retailassistant"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26112.144" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26112.00144">
+  <Entities />
+  <Roles />
+  <Workflows />
+  <FieldSecurityProfiles />
+  <Templates />
+  <EntityMaps />
+  <EntityRelationships />
+  <OrganizationSettings />
+  <optionsets />
+  <CustomControls />
+  <EntityDataProviders />
+  <Connectors />
+  <connectionreferences>
+    <connectionreference connectionreferencelogicalname="dlspk_retailassistant.__CONNECTOR_API_NAME__.__CONNECTION_ID__">
+      <connectionreferencedisplayname>dlspk_retailassistant.__CONNECTOR_API_NAME__.__CONNECTION_ID__</connectionreferencedisplayname>
+      <connectorid>/providers/Microsoft.PowerApps/apis/__CONNECTOR_API_NAME__</connectorid>
+      <customconnectorid>
+        <connectorid>00000000-0000-0000-0000-000000000372</connectorid>
+      </customconnectorid>
+      <iscustomizable>0</iscustomizable>
+      <promptingbehavior>0</promptingbehavior>
+      <statecode>0</statecode>
+      <statuscode>1</statuscode>
+    </connectionreference>
+  </connectionreferences>
+  <Languages>
+    <Language>1033</Language>
+  </Languages>
+</ImportExportXml>

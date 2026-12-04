@@ -1,0 +1,26 @@
+{
+  "description": "minimal",
+  "document": {
+    "schemaVersion": "1.0",
+    "id": "cs-minimal",
+    "version": "1.0.0",
+    "title": "Minimal CS",
+    "requires": {
+      "tables": [
+        {
+          "logicalName": "incident",
+          "entitySet": "incidents"
+        }
+      ],
+      "solutions": []
+    },
+    "identity": {
+      "allowedRoles": [
+        "Factory Role"
+      ],
+      "forbiddenRoles": [
+        "System Administrator"
+      ]
+    }
+  }
+}

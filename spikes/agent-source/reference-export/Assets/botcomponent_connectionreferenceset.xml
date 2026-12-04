@@ -1,0 +1,5 @@
+<botcomponent_connectionreferenceset>
+  <botcomponent_connectionreference botcomponentid.schemaname="dlspk_retailassistant.action.DL-SpikeDemoOrders-Getorderstatus" connectionreferenceid.connectionreferencelogicalname="dlspk_retailassistant.__CONNECTOR_API_NAME__.__CONNECTION_ID__">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+</botcomponent_connectionreferenceset>

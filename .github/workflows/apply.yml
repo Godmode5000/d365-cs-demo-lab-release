@@ -1,0 +1,117 @@
+name: "Apply (Slice 1: owned demo data)"
+
+# Milestone 2 Slice 1. Writes ONLY factory-owned demo data (account, contact, case + AddToQueue into the records queue).
+# Order inside the step: approval gate -> source provenance -> plan-artifact provenance -> plan content -> fresh read-only
+# re-plan -> slice scope -> journalled writes -> read-back/convergence -> V-CS-01. Any pre-write failure = zero writes.
+# Approval: GitHub Environment "development" uses the owner-authorised sandbox exception (typed APPLY confirmation,
+# private repository; approvalMode sandbox-owner-confirmation, NOT independent approval). Every other environment must
+# pass the independent-review gate (required reviewers, prevent self-review, another reviewer, main-only) or fails closed.
+# Public-preview hardening: the `write-guard` job runs first, without the GitHub Environment, secrets or OIDC, and
+# refuses unless the write gate passes (private repository: development sandbox exception; public repository: only the
+# full independent-review configuration and a protected main). The job that receives credentials needs it.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment"
+        required: true
+        default: development
+        type: string
+      scenario:
+        description: "Scenario package directory"
+        required: true
+        default: scenarios/retail-delayed-order-chat
+        type: string
+      plan_run_id:
+        description: "Run id of the successful Preflight (read-only) run whose plan is approved"
+        required: true
+        type: string
+      plan_hash:
+        description: "planHash of that plan (sha256:...)"
+        required: true
+        type: string
+      confirm:
+        description: "Type APPLY to confirm"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+  deployments: read
+
+concurrency:
+  group: dl-writes-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  write-guard:
+    name: "Write gate before credentials (private: development sandbox exception; public: independent review only)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # read the GitHub Environment protection rules and branch policies (GET only)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Refuse before credentials unless the write gate passes
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_API_TOKEN: ${{ github.token }}
+        run: node factory/src/cli/write-guard.ts apply
+
+  apply:
+    needs: write-guard
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies (no lifecycle scripts)
+        run: npm ci --no-fund --ignore-scripts
+      - name: Validate the scenario package (offline)
+        run: npm run validate:scenarios
+      - name: Sign in with GitHub OIDC (no secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+      - name: Apply Slice 1
+        env:
+          SCENARIO_DIR: ${{ inputs.scenario }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+          PLAN_HASH: ${{ inputs.plan_hash }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_API_TOKEN: ${{ github.token }}
+          DATAVERSE_URL: ${{ secrets.DATAVERSE_URL }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          MOCK_API_RESOURCE_GROUP: ${{ secrets.MOCK_API_RESOURCE_GROUP }}
+          MOCK_API_APP_ID: ${{ secrets.MOCK_API_APP_ID }}
+          CONNECTOR_APP_ID: ${{ secrets.CONNECTOR_APP_ID }}
+          RETAIL_AGENT_UPN: ${{ secrets.RETAIL_AGENT_UPN }}
+          CONNECTION_ID: ${{ secrets.CONNECTION_ID }}
+          DL_BINDING_FINGERPRINT_KEY: ${{ secrets.DL_BINDING_FINGERPRINT_KEY }}
+        run: node factory/src/cli/apply.ts "$SCENARIO_DIR"
+      - name: Upload evidence and journal
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apply-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn

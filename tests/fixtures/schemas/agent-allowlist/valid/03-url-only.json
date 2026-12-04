@@ -1,0 +1,17 @@
+{
+  "description": "url-only",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [],
+    "urlPrefixes": [
+      {
+        "prefix": "https://login.microsoftonline.com/common/",
+        "reason": "Public identity endpoint used by OpenAPI"
+      }
+    ],
+    "placeholders": [],
+    "generatedStateKeys": [
+      "publishedOn"
+    ]
+  }
+}

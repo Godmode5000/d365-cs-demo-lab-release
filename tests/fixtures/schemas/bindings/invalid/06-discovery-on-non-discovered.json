@@ -1,0 +1,44 @@
+{
+  "description": "discovery-on-non-discovered",
+  "document": {
+    "schemaVersion": "1.0",
+    "contractVersion": "1.0.0",
+    "fingerprint": {
+      "algorithm": "HMAC-SHA256",
+      "keySecretName": "DL_BINDING_FINGERPRINT_KEY",
+      "minKeyBytes": 32
+    },
+    "bindings": [
+      {
+        "name": "DATAVERSE_URL",
+        "description": "Target environment",
+        "source": "github-variable-or-secret",
+        "sensitivity": "identifier",
+        "provisional": false,
+        "fingerprinted": true,
+        "discovery": {
+          "from": "dataverse",
+          "selector": "x selector",
+          "field": "name"
+        }
+      },
+      {
+        "name": "API_HOST",
+        "description": "Discovered host",
+        "source": "discovered",
+        "sensitivity": "identifier",
+        "provisional": true,
+        "fingerprinted": true,
+        "discovery": {
+          "from": "azure-resource-group",
+          "selector": "Function App by prefix",
+          "field": "defaultHostName"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "path": "/bindings/0",
+    "keyword": "not"
+  }
+}

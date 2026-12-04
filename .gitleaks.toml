@@ -1,0 +1,42 @@
+# Secret and identifier scanning for a public repository. Extends the default gitleaks rules with tenant-identifying
+# patterns that must never be committed (environment URLs, org names, tenant UPNs).
+title = "secret-and-identifier-rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "dynamics-environment-url"
+description = "Dataverse / Dynamics 365 environment host (use https://example.crm.dynamics.com in docs)"
+regex = '''(?i)\b[a-z0-9-]+\.crm[0-9]*\.dynamics\.com\b'''
+  [[rules.allowlists]]
+  regexes = ['''(?i)\b(example|contoso|yourorg|your-org)\.crm[0-9]*\.dynamics\.com''']
+
+[[rules]]
+id = "dynamics-org-unique-name"
+description = "Dataverse organization unique name (org + 8 hex)"
+regex = '''\borg[0-9a-f]{8}\b'''
+
+[[rules]]
+id = "entra-tenant-upn"
+description = "User principal name in a tenant's onmicrosoft.com domain"
+regex = '''(?i)\b[a-z0-9._%+-]+@[a-z0-9-]+\.onmicrosoft\.com\b'''
+  [[rules.allowlists]]
+  regexes = ['''(?i)@(contoso|example|yourtenant)\.onmicrosoft\.com''']
+
+[[rules]]
+id = "storage-connection-string"
+description = "Azure storage account key in a connection string"
+regex = '''AccountKey=[A-Za-z0-9+/=]{40,}'''
+
+[[rules]]
+id = "record-guid"
+description = "GUID that may identify a tenant, environment or record. Allowed: synthetic test IDs, the RFC 4122 example GUID and the Microsoft template GUID recorded with provenance in contracts/agent-source-allowlist.json"
+regex = '''(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b'''
+  [[rules.allowlists]]
+  regexes = [
+    '''(?i)^0{8}-0{4}-0{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+    '''^(1{8}-1{4}-1{4}-1{4}-1{12}|2{8}-2{4}-2{4}-2{4}-2{12}|3{8}-3{4}-3{4}-3{4}-3{12}|4{8}-4{4}-4{4}-4{4}-4{12}|5{8}-5{4}-5{4}-5{4}-5{12}|11111111-2222-3333-4444-555555555555)$''',
+    '''(?i)^3f2504e0-4f89-11d3-9a0c-0305e82c3301$''',
+    '''(?i)^41d42054-d4cb-4e90-b922-2b16b37fe379$''',
+  ]

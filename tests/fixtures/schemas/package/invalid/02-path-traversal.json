@@ -1,0 +1,21 @@
+{
+  "description": "path-traversal",
+  "document": {
+    "schemaVersion": "1.0",
+    "scenario": "scenario.json",
+    "factory": {
+      "minVersion": "0.1.0"
+    },
+    "files": [
+      {
+        "path": "../secrets.json",
+        "role": "scenario",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "expect": {
+    "path": "/files/0/path",
+    "keyword": "pattern"
+  }
+}

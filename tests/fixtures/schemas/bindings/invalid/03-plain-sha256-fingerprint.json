@@ -1,0 +1,29 @@
+{
+  "description": "plain-sha256-fingerprint",
+  "document": {
+    "schemaVersion": "1.0",
+    "contractVersion": "1.0.0",
+    "fingerprint": {
+      "algorithm": "SHA-256",
+      "keySecretName": "DL_BINDING_FINGERPRINT_KEY",
+      "minKeyBytes": 32
+    },
+    "bindings": [
+      {
+        "name": "DATAVERSE_URL",
+        "description": "Target environment",
+        "source": "github-variable-or-secret",
+        "sensitivity": "identifier",
+        "provisional": false,
+        "fingerprinted": true,
+        "requiredFor": [
+          "*"
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "path": "/fingerprint/algorithm",
+    "keyword": "const"
+  }
+}

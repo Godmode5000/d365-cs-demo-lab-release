@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "capabilities": { "unified-routing": true, "omnichannel-chat": true, "copilot-studio": true, "azure-functions": true },
+  "resources": [
+    { "kind": "businessUnit", "name": "DL-Spike Retail Demo", "owned": true, "ownerKey": "bu:retail-demo", "fields": { "name": "DL-Spike Retail Demo" } },
+    { "kind": "team", "name": "DL-Spike Retail Agents", "owned": true, "ownerKey": "team:retail-agents",
+      "fields": { "name": "DL-Spike Retail Agents", "businessUnit": "retail-bu", "boundMembers": { "RETAIL_AGENT_UPN": true } } },
+    { "kind": "queue", "name": "DL-Spike Delayed Orders", "owned": true, "ownerKey": "queue:delayed-order",
+      "fields": { "name": "DL-Spike Delayed Orders", "type": "messaging", "boundMembers": { "RETAIL_AGENT_UPN": true } } },
+    { "kind": "queue", "name": "DL-Spike Delayed Order Cases", "owned": true, "ownerKey": "queue:delayed-order-cases",
+      "fields": { "name": "DL-Spike Delayed Order Cases", "type": "records", "boundMembers": { "RETAIL_AGENT_UPN": true } } },
+    { "kind": "workstream", "name": "DL-Spike Retail Chat", "owned": false, "fields": { "name": "DL-Spike Retail Chat", "channel": "chat", "distribution": "push", "fallbackQueue": "delayed-orders-chat" } },
+    { "kind": "connector", "name": "DL-Spike Demo Orders", "owned": false, "fields": { "name": "DL-Spike Demo Orders", "auth": "entra-managed-identity" } },
+    { "kind": "mockApi", "name": "DL-Spike Order API", "owned": true, "ownerKey": "mockapi:milestone0-spike", "fields": { "name": "DL-Spike Order API", "contract": "orders-v1" } },
+    { "kind": "agent", "name": "DL-Spike Retail Assistant", "owned": false, "fields": {
+        "name": "DL-Spike Retail Assistant", "schemaName": "dlspk_retailassistant", "webBrowsing": false, "useModelKnowledge": true,
+        "tools": [{ "operationId": "GetOrder", "credentials": "maker" }] } }
+  ]
+}

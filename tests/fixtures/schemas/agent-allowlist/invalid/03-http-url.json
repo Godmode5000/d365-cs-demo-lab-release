@@ -1,0 +1,21 @@
+{
+  "description": "http-url",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [],
+    "urlPrefixes": [
+      {
+        "prefix": "http://login.microsoftonline.com/",
+        "reason": "Public identity endpoint used by OpenAPI"
+      }
+    ],
+    "placeholders": [],
+    "generatedStateKeys": [
+      "publishedOn"
+    ]
+  },
+  "expect": {
+    "path": "/urlPrefixes/0/prefix",
+    "keyword": "pattern"
+  }
+}

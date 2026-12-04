@@ -1,0 +1,29 @@
+{
+  "description": "personal-as-variable",
+  "document": {
+    "schemaVersion": "1.0",
+    "contractVersion": "1.0.0",
+    "fingerprint": {
+      "algorithm": "HMAC-SHA256",
+      "keySecretName": "DL_BINDING_FINGERPRINT_KEY",
+      "minKeyBytes": 32
+    },
+    "bindings": [
+      {
+        "name": "DATAVERSE_URL",
+        "description": "Target environment",
+        "source": "github-variable-or-secret",
+        "sensitivity": "personal",
+        "provisional": false,
+        "fingerprinted": true,
+        "requiredFor": [
+          "*"
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "path": "/bindings/0/source",
+    "keyword": "enum"
+  }
+}

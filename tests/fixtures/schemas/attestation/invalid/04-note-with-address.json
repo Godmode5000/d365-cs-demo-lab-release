@@ -1,0 +1,37 @@
+{
+  "description": "04-note-with-address",
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "owner-attestation",
+    "validationId": "V-CN-03",
+    "result": "pass",
+    "method": "owner-attested",
+    "approvalMode": "sandbox-owner-confirmation",
+    "scenario": {
+      "id": "retail-delayed-order-chat",
+      "version": "0.1.0"
+    },
+    "packageHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "githubEnvironment": "development",
+    "subject": {
+      "kind": "connector",
+      "hash": "hmac-sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "keyId": "0123456789abcdef",
+      "facts": {
+        "auth": "entra-managed-identity",
+        "definitionPresent": true
+      }
+    },
+    "producedBy": {
+      "workflow": ".github/workflows/attest.yml",
+      "runId": "46980000001",
+      "commit": "1111111111111111111111111111111111111111"
+    },
+    "attestedAt": "2026-12-02T22:00:00Z",
+    "note": "tested by someone@example.com"
+  },
+  "expect": {
+    "path": "/note",
+    "keyword": "pattern"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "description": "table-missing-entityset",
+  "document": {
+    "schemaVersion": "1.0",
+    "id": "cs-minimal",
+    "version": "1.0.0",
+    "title": "Minimal CS",
+    "requires": {
+      "tables": [
+        {
+          "logicalName": "incident"
+        }
+      ],
+      "solutions": []
+    },
+    "identity": {
+      "allowedRoles": [
+        "Factory Role"
+      ],
+      "forbiddenRoles": [
+        "System Administrator"
+      ]
+    }
+  },
+  "expect": {
+    "path": "/requires/tables/0",
+    "keyword": "required"
+  }
+}
