@@ -1,0 +1,6 @@
+# Platform-independent text in hashed content
+scenarios/** text eol=lf
+schemas/** text eol=lf
+contracts/** text eol=lf
+profiles/** text eol=lf
+*.png binary

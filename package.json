@@ -1,0 +1,27 @@
+{
+  "name": "d365-cs-demo-lab",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Experimental public preview: scenario-driven, cloud-operated Dynamics 365 Customer Service demo lab (reference implementation, development sandbox only).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "package:manifest": "node factory/src/cli/build-manifest.ts",
+    "validate:scenarios": "node factory/src/cli/validate.ts",
+    "sanitize:agent": "node factory/src/cli/sanitize-agent.ts",
+    "test:update-golden": "node tests/tools/update-plan-golden.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"factory/src/**\" --test-coverage-lines=90 \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0"
+  }
+}

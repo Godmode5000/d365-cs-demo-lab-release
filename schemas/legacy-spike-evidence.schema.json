@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dl-demolab:schema:legacy-spike-evidence:1",
+  "title": "Milestone 0 spike evidence (legacy, read-only compatibility)",
+  "description": "Reader schema for reports written by spikes/lib.ts. Kept separate so legacy spike reports never weaken the strict factory evidence contract (evidence.schema.json). Spike reports can conclude at most spike-complete; never demo-ready.",
+  "type": "object",
+  "required": ["spike", "scope", "conclusion", "failing", "remaining", "manualEvidenceRequired", "assertions", "githubEnvironment", "runId", "commit", "startedAt", "finishedAt"],
+  "properties": {
+    "spike": { "type": "string", "minLength": 1 },
+    "scope": { "const": "spike" },
+    "conclusion": { "enum": ["fail", "incomplete", "spike-complete-with-manual-evidence", "spike-complete"] },
+    "failing": { "type": "array", "items": { "type": "string" } },
+    "remaining": { "type": "array", "items": { "type": "string" } },
+    "manualEvidenceRequired": { "type": "array", "items": { "type": "string" } },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "description", "status", "at"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 3 },
+          "expected": {}, "actual": {}, "evidence": {},
+          "status": { "enum": ["pass", "fail", "blocked", "manual-evidence-required", "not-run", "technical-spike-required"] },
+          "at": { "type": "string" }
+        }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "ledger": { "type": "array" },
+    "githubEnvironment": { "type": "string", "minLength": 1 },
+    "runId": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string" },
+    "actor": { "type": "string" },
+    "dryRun": { "type": "boolean" },
+    "startedAt": { "type": "string" },
+    "finishedAt": { "type": "string" }
+  },
+  "allOf": [
+    { "if": { "properties": { "conclusion": { "const": "fail" } } }, "then": { "properties": { "failing": { "type": "array", "minItems": 1 } } } },
+    { "if": { "properties": { "conclusion": { "const": "spike-complete" } } },
+      "then": { "properties": { "failing": { "type": "array", "maxItems": 0 }, "remaining": { "type": "array", "maxItems": 0 }, "manualEvidenceRequired": { "type": "array", "maxItems": 0 } } } },
+    { "if": { "properties": { "conclusion": { "const": "spike-complete-with-manual-evidence" } } },
+      "then": { "properties": { "failing": { "type": "array", "maxItems": 0 }, "remaining": { "type": "array", "maxItems": 0 }, "manualEvidenceRequired": { "type": "array", "minItems": 1 } } } }
+  ]
+}

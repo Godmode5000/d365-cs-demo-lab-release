@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "1.0",
+  "scenario": {
+    "id": "retail-delayed-order-chat",
+    "version": "0.1.0"
+  },
+  "githubEnvironment": "development",
+  "createdAt": "2026-12-02T12:00:00Z",
+  "packageHash": "sha256:638970c68ebebb2fece154d950e5c7a4f56ebde39b0425ef55372fb78a29b8c5",
+  "bindings": {
+    "contractVersion": "1.1.0",
+    "fingerprint": "hmac-sha256:865e45ae51e287deda83955bc2134224d033391daf7283e3d431775f1dc5bb52",
+    "keyId": "465d2bf7c002a39f",
+    "names": [
+      "API_HOST",
+      "AZURE_CLIENT_ID",
+      "AZURE_SUBSCRIPTION_ID",
+      "AZURE_TENANT_ID",
+      "CONNECTION_ID",
+      "CONNECTOR_API_NAME",
+      "CONNECTOR_APP_ID",
+      "CONNECTOR_MI_SUBJECT",
+      "DATAVERSE_URL",
+      "MOCK_API_APP_ID",
+      "MOCK_API_RESOURCE_GROUP",
+      "RETAIL_AGENT_UPN"
+    ]
+  },
+  "observedHash": "sha256:7ff895eecf18ae20d704d4b49dd1006b7bd636b143067fd448817de53c5f8ed1",
+  "planHash": "sha256:633618018dbf7abc4738657bc066e6b2cc72ed8a6ead0306aac7e28ee279d08b",
+  "executable": false,
+  "blockers": [
+    "manual-missing: workstream 'retail-chat': manual prerequisite: no workstream with the scenario name",
+    "manual-missing: connector 'orders-connector': manual prerequisite: no connector with the scenario name",
+    "manual-missing: agent 'retail-assistant': manual prerequisite: no agent with the scenario name"
+  ],
+  "warnings": [],
+  "actions": [
+    {
+      "resourceKey": "retail-bu",
+      "kind": "businessUnit",
+      "decision": "create",
+      "reason": "no businessUnit with this name exists"
+    },
+    {
+      "resourceKey": "retail-agents",
+      "kind": "team",
+      "decision": "create",
+      "reason": "no team with this name exists"
+    },
+    {
+      "resourceKey": "delayed-orders-chat",
+      "kind": "queue",
+      "decision": "create",
+      "reason": "no queue with this name exists"
+    },
+    {
+      "resourceKey": "delayed-order-cases",
+      "kind": "queue",
+      "decision": "create",
+      "reason": "no queue with this name exists"
+    },
+    {
+      "resourceKey": "retail-chat",
+      "kind": "workstream",
+      "decision": "manual-missing",
+      "reason": "manual prerequisite: no workstream with the scenario name"
+    },
+    {
+      "resourceKey": "orders-connector",
+      "kind": "connector",
+      "decision": "manual-missing",
+      "reason": "manual prerequisite: no connector with the scenario name"
+    },
+    {
+      "resourceKey": "order-api",
+      "kind": "mockApi",
+      "decision": "create",
+      "reason": "no mockApi with this name exists"
+    },
+    {
+      "resourceKey": "retail-assistant",
+      "kind": "agent",
+      "decision": "manual-missing",
+      "reason": "manual prerequisite: no agent with the scenario name"
+    },
+    {
+      "resourceKey": "fischer-household",
+      "kind": "account",
+      "decision": "create",
+      "reason": "no account with this name exists"
+    },
+    {
+      "resourceKey": "elena-fischer",
+      "kind": "contact",
+      "decision": "create",
+      "reason": "no contact with this name exists"
+    },
+    {
+      "resourceKey": "case-delay-1001",
+      "kind": "case",
+      "decision": "create",
+      "reason": "no case with this name exists"
+    }
+  ]
+}

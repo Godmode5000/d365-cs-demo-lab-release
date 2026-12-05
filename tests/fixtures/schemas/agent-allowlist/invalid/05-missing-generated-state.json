@@ -1,0 +1,13 @@
+{
+  "description": "missing-generated-state",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [],
+    "urlPrefixes": [],
+    "placeholders": []
+  },
+  "expect": {
+    "path": "/",
+    "keyword": "required"
+  }
+}

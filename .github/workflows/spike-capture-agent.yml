@@ -1,0 +1,91 @@
+name: "Milestone 0: capture agent source (read-only)"
+# EXPERIMENTAL Milestone 0 spike. This is NOT a factory workflow and NOT a supported deployment path.
+# It is kept only as feasibility evidence. Containment: the `guard` job runs first, without secrets or Azure sign-in,
+# and refuses unless the repository is PRIVATE (spikes never run in a public repository), the GitHub Environment is
+# `development` (the demo sandbox), the run is on the current head of `main`, and the confirmation is exactly `SPIKE`.
+# Containment is not branch protection and not independent approval. Use the factory workflows (Preflight, Apply,
+# Validate, Attest, Reset) instead.
+
+# Captures the spike agent as source after a portal-only step (adding a connector tool creates a connection reference,
+# which Copilot Studio only allows in the UI). Read-only against the environment: clone + unmanaged export, uploaded as an
+# artifact for review. Nothing is committed by CI.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment (experimental spikes: development sandbox only)"
+        required: true
+        default: development
+        type: choice
+        options: [development]
+      confirm:
+        description: "Type SPIKE to confirm this experimental spike run (required for every run)"
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  guard:
+    name: "Containment: private repository, development only, current main, typed SPIKE"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse unless development, the current head of main and the typed SPIKE confirmation
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then echo "::error::Milestone 0 spikes never run in a public repository (legacy spikes have no independent-approval path)."; exit 1; fi
+          if [ "$TARGET_ENVIRONMENT" != "development" ]; then echo "::error::Milestone 0 spikes are experimental and run only in the development sandbox."; exit 1; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Run Milestone 0 spikes from main."; exit 1; fi
+          head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          if [ "$GITHUB_SHA" != "$head" ]; then echo "::error::Run Milestone 0 spikes from the current head of main."; exit 1; fi
+          if [ "$CONFIRM" != "SPIKE" ]; then echo "::error::Type SPIKE to confirm this experimental spike run."; exit 1; fi
+          echo "Containment passed: private repository, development sandbox, current head of main, typed SPIKE. Not branch protection or independent approval."
+
+  capture:
+    needs: guard
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 20
+    env:
+      TARGET_ENVIRONMENT: ${{ inputs.environment }}
+      DATAVERSE_URL: ${{ secrets.DATAVERSE_URL || vars.DATAVERSE_URL }}
+      AGENT_NAME: "DL-Spike Retail Assistant"
+      AGENT_SOLUTION: DLSpikeRetailAssistant
+    steps:
+      - name: Install Power Platform CLI
+        uses: microsoft/powerplatform-actions/actions-install@0e44beb5424af932af47250a2568eba4c259e3d8 # v1.10.0
+      - name: Put pac on PATH and sign in (GitHub federation, no secret)
+        run: |
+          pacbin=$(find "$POWERPLATFORMTOOLS_PACPATH" -type f -name pac | head -1)
+          chmod +x "$pacbin"; dirname "$pacbin" >> "$GITHUB_PATH"
+          "$pacbin" auth create --name dl-factory --githubFederated --tenant "${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}" \
+            --applicationId "${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}" --environment "$DATAVERSE_URL"
+      - name: Clone agent source
+        run: |
+          botid=$(pac copilot list | grep -F "$AGENT_NAME " | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+          test -n "$botid" || { echo "::error::Agent not found"; exit 1; }
+          mkdir -p capture/agent
+          pac copilot clone --bot "$botid" --output-dir capture/agent
+          find capture/agent -type f | sort
+      - name: Export and unpack solution (unmanaged)
+        run: |
+          pac solution export --name "$AGENT_SOLUTION" --path capture/solution.zip --managed false
+          pac solution unpack --zipfile capture/solution.zip --folder capture/solution --packagetype Unmanaged
+          rm capture/solution.zip
+          find capture/solution -type f | sort
+          pac solution create-settings --solution-folder capture/solution --settings-file capture/deploymentSettings.json || true
+          cat capture/deploymentSettings.json || true
+      - name: Upload captured source
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-capture-${{ github.run_id }}
+          path: capture/

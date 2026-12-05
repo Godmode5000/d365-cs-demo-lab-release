@@ -1,0 +1,37 @@
+{
+  "description": "02-agent-fail-with-note",
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "owner-attestation",
+    "validationId": "V-AG-02",
+    "result": "fail",
+    "method": "owner-attested",
+    "approvalMode": "sandbox-owner-confirmation",
+    "scenario": {
+      "id": "retail-delayed-order-chat",
+      "version": "0.1.0"
+    },
+    "packageHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "githubEnvironment": "development",
+    "subject": {
+      "kind": "agent",
+      "hash": "hmac-sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "keyId": "0123456789abcdef",
+      "facts": {
+        "published": true,
+        "components": 3,
+        "tools": 1,
+        "toolCredentials": "maker",
+        "useModelKnowledge": false,
+        "connectionReferences": 1
+      }
+    },
+    "producedBy": {
+      "workflow": ".github/workflows/attest.yml",
+      "runId": "46980000001",
+      "commit": "1111111111111111111111111111111111111111"
+    },
+    "attestedAt": "2026-12-02T22:00:00Z",
+    "note": "Answer did not mention the revised date."
+  }
+}

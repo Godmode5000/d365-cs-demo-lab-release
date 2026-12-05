@@ -1,0 +1,38 @@
+{
+  "description": "guid-uppercase",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [
+      {
+        "value": "41D42054-D4CB-4E90-B922-2B16B37FE379",
+        "files": [
+          "agent/topics/EndofConversation.mcs.yml"
+        ],
+        "source": "Node id in the 'End of Conversation' system topic of Microsoft's Copilot Studio agent template default-2.1.0, as emitted by `pac copilot init`. Identical in every scaffold; not tenant or environment data.",
+        "evidence": "Milestone 0 spike S4 (historical): the pac copilot init scaffold (agent/topics/EndofConversation.mcs.yml line 11) contains this id and no other GUID."
+      }
+    ],
+    "urlPrefixes": [
+      {
+        "prefix": "https://login.microsoftonline.com/common/",
+        "reason": "Public Microsoft identity platform endpoint required by the connector OpenAPI securityDefinitions (authorizationUrl); not tenant-specific."
+      },
+      {
+        "prefix": "https://login.windows.net/common/",
+        "reason": "Public Microsoft identity platform endpoint required by the connector OpenAPI securityDefinitions (tokenUrl); not tenant-specific."
+      }
+    ],
+    "placeholders": [
+      "API_HOST",
+      "CONNECTOR_API_NAME",
+      "CONNECTION_ID"
+    ],
+    "generatedStateKeys": [
+      "publishedOn"
+    ]
+  },
+  "expect": {
+    "path": "/guids/0/value",
+    "keyword": "pattern"
+  }
+}

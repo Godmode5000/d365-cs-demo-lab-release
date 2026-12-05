@@ -1,0 +1,180 @@
+name: "Milestone 0: fresh-environment replication spike"
+# EXPERIMENTAL Milestone 0 spike. This is NOT a factory workflow and NOT a supported deployment path.
+# It is kept only as feasibility evidence. Containment: the `guard` job runs first, without secrets or Azure sign-in,
+# and refuses unless the repository is PRIVATE (spikes never run in a public repository), the GitHub Environment is
+# `development` (the demo sandbox), the run is on the current head of `main`, and the confirmation is exactly `SPIKE`.
+# Containment is not branch protection and not independent approval. Use the factory workflows (Preflight, Apply,
+# Validate, Attest, Reset) instead.
+
+# Repeatable procedure: docs/spikes/replication.md. Every environment-specific value comes from the target GitHub
+# Environment (variables or secrets) or is discovered read-only; nothing from a previous environment is reused.
+# Phases run in order; the manual prerequisites between them are listed in the procedure.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment (experimental spikes: development sandbox only)"
+        required: true
+        default: development
+        type: choice
+        options: [development]
+      phase:
+        description: "Phase to run"
+        required: true
+        type: choice
+        options:
+          - preflight         # S1 + S2 (S2 creates and deletes one benign record)
+          - config            # S3: BU, team, queues; validates the admin-created workstream when present
+          - render-connector  # renders the connector definition for the admin to import (read-only)
+          - agent             # discover connector, render agent source, pack, import with settings, publish, verify (S8)
+          - validate          # S5 connector validation, S6 case + queue, S7 reset
+      confirm:
+        description: "Type SPIKE to confirm this experimental spike run (required for every run)"
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: spike-replicate-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: "Containment: private repository, development only, current main, typed SPIKE"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse unless development, the current head of main and the typed SPIKE confirmation
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then echo "::error::Milestone 0 spikes never run in a public repository (legacy spikes have no independent-approval path)."; exit 1; fi
+          if [ "$TARGET_ENVIRONMENT" != "development" ]; then echo "::error::Milestone 0 spikes are experimental and run only in the development sandbox."; exit 1; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Run Milestone 0 spikes from main."; exit 1; fi
+          head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          if [ "$GITHUB_SHA" != "$head" ]; then echo "::error::Run Milestone 0 spikes from the current head of main."; exit 1; fi
+          if [ "$CONFIRM" != "SPIKE" ]; then echo "::error::Type SPIKE to confirm this experimental spike run."; exit 1; fi
+          echo "Containment passed: private repository, development sandbox, current head of main, typed SPIKE. Not branch protection or independent approval."
+
+  replicate:
+    needs: guard
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 45
+    env:
+      TARGET_ENVIRONMENT: ${{ inputs.environment }}
+      DATAVERSE_URL: ${{ secrets.DATAVERSE_URL || vars.DATAVERSE_URL }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+      RETAIL_AGENT_UPN: ${{ secrets.RETAIL_AGENT_UPN || vars.RETAIL_AGENT_UPN }}
+      MOCK_API_APP_ID: ${{ secrets.MOCK_API_APP_ID || vars.MOCK_API_APP_ID }}
+      CONNECTOR_APP_ID: ${{ secrets.CONNECTOR_APP_ID || vars.CONNECTOR_APP_ID }}
+      CONNECTION_ID: ${{ secrets.CONNECTION_ID || vars.CONNECTION_ID }}
+      CONNECTOR_DISPLAY_NAME: "DL-Spike Demo Orders"
+      AGENT_PREFIX: dlspk
+      AGENT_NAME: "DL-Spike Retail Assistant"
+      AGENT_SCHEMA: dlspk_retailassistant
+      AGENT_SOLUTION: DLSpikeRetailAssistant
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Sign in with GitHub OIDC (no secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+
+      # ---------------- preflight ----------------
+      - name: S1 identity binding (read-only)
+        if: ${{ inputs.phase == 'preflight' }}
+        run: node spikes/run.ts s1
+      - name: S2 profile capabilities + benign record
+        if: ${{ inputs.phase == 'preflight' }}
+        run: node spikes/run.ts s2
+
+      # ---------------- config ----------------
+      - name: S3 scenario configuration + workstream validation
+        if: ${{ inputs.phase == 'config' }}
+        run: node spikes/run.ts s3
+
+      # ---------------- render-connector ----------------
+      - name: Render connector definition for admin import
+        if: ${{ inputs.phase == 'render-connector' }}
+        env:
+          MOCK_API_RESOURCE_GROUP: ${{ secrets.MOCK_API_RESOURCE_GROUP || vars.MOCK_API_RESOURCE_GROUP }}
+        run: |
+          API_HOST=$(az functionapp list -g "$MOCK_API_RESOURCE_GROUP" --query "[?starts_with(name,'dl-demolab-')].defaultHostName | [0]" -o tsv)
+          test -n "$API_HOST" || { echo "::error::Mock API not found in the resource group"; exit 1; }
+          export API_HOST
+          mkdir -p rendered/connector
+          node --input-type=module -e 'const {render}=await import("./spikes/render.ts");const fs=await import("node:fs");fs.writeFileSync("rendered/connector/DL-Spike-Demo-Orders.swagger.json",render(fs.readFileSync("spikes/connector/apiDefinition.swagger.json","utf8"),process.env))'
+          echo "Download the artifact and import it in Power Apps (docs/manual-prerequisites.md)."
+
+      # ---------------- agent ----------------
+      - name: Install Power Platform CLI
+        if: ${{ inputs.phase == 'agent' }}
+        uses: microsoft/powerplatform-actions/actions-install@0e44beb5424af932af47250a2568eba4c259e3d8 # v1.10.0
+      - name: Put pac on PATH and sign in (GitHub federation, no secret)
+        if: ${{ inputs.phase == 'agent' }}
+        run: |
+          pacbin=$(find "$POWERPLATFORMTOOLS_PACPATH" -type f -name pac | head -1)
+          chmod +x "$pacbin"; dirname "$pacbin" >> "$GITHUB_PATH"
+          "$pacbin" auth create --name dl-factory --githubFederated --tenant "${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}" \
+            --applicationId "$AZURE_CLIENT_ID" --environment "$DATAVERSE_URL"
+      - name: Discover the admin-owned connector (read-only binding)
+        if: ${{ inputs.phase == 'agent' }}
+        run: |
+          test -n "$CONNECTION_ID" || { echo "::error::Set CONNECTION_ID on the GitHub Environment (docs/manual-prerequisites.md)"; exit 1; }
+          node spikes/run.ts bind
+      - name: Render environment-neutral agent source
+        if: ${{ inputs.phase == 'agent' }}
+        run: |
+          node spikes/render.ts spikes/agent-source/agent rendered/agent
+          node --input-type=module -e 'const {render}=await import("./spikes/render.ts");const fs=await import("node:fs");fs.writeFileSync("rendered/deploymentSettings.json",render(fs.readFileSync("spikes/agent-source/deploymentSettings.template.json","utf8"),process.env))'
+      - name: Pack, import with deployment settings, publish
+        if: ${{ inputs.phase == 'agent' }}
+        run: |
+          mkdir -p out
+          pac copilot pack --publisher-prefix "$AGENT_PREFIX" --project-dir rendered/agent --output-path out --solution-name "$AGENT_SOLUTION"
+          zip=$(find out -name '*.zip' | head -1)
+          pac solution import --path "$zip" --settings-file rendered/deploymentSettings.json --publish-changes --async --max-async-wait-time 30
+          echo "AGENT_PUBLISH_AFTER=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          botid=$(pac copilot list | grep -F "$AGENT_NAME " | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+          test -n "$botid" || { echo "::error::Agent not found after import"; exit 1; }
+          sleep 20
+          pac copilot publish --bot "$botid"
+      - name: S8 replication verification
+        if: ${{ inputs.phase == 'agent' }}
+        run: node spikes/run.ts s8   # CONNECTOR_API_NAME comes from the bind step via GITHUB_ENV
+
+      # ---------------- validate ----------------
+      - name: S5 connector validation
+        if: ${{ inputs.phase == 'validate' }}
+        run: node spikes/run.ts s5c
+      - name: S6 case + queue
+        if: ${{ inputs.phase == 'validate' }}
+        run: node spikes/run.ts s6
+      - name: S7 factory-owned data reset
+        if: ${{ inputs.phase == 'validate' }}
+        run: node spikes/run.ts s7
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replicate-${{ inputs.phase }}-${{ github.run_id }}
+          path: |
+            evidence/
+            rendered/connector/
+          if-no-files-found: warn

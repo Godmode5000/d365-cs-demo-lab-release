@@ -1,0 +1,98 @@
+name: CI
+
+# Credential-free checks. No GitHub Environment, no OIDC, no access to any Microsoft cloud.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+
+jobs:
+  validate:
+    name: Validate workflows, YAML and JSON
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: actionlint (checksum-verified binary)
+        run: |
+          f=actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz
+          curl -sSfLO "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$f"
+          echo "${ACTIONLINT_SHA256}  $f" | sha256sum -c -
+          tar -xzf "$f" actionlint
+          ./actionlint -color
+      - name: Parse every YAML file
+        run: |
+          git ls-files '*.yml' '*.yaml' | while IFS= read -r f; do yq e 'true' "$f" > /dev/null || { echo "::error file=$f::invalid YAML"; exit 1; }; done
+      - name: Parse every JSON file
+        run: |
+          # shellcheck disable=SC2016  # the single-quoted text is JavaScript, not shell
+          git ls-files '*.json' | node -e '
+            const fs = require("fs"); let bad = 0;
+            for (const f of fs.readFileSync(0, "utf8").split("\n").filter(Boolean)) {
+              try { JSON.parse(fs.readFileSync(f, "utf8").replace(/^﻿/, "")); } catch (e) { console.log(`::error file=${f}::${e.message}`); bad++; }
+            }
+            process.exit(bad ? 1 : 0);'
+
+  spikes:
+    name: Type-check, unit-test, validate scenarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --ignore-scripts
+      - run: npm run typecheck
+      - name: Unit, schema, golden, property and read-only tests with coverage gate (factory/src lines >= 90 %)
+        run: npm run test:coverage
+      - name: Validate binding contract, profiles and scenario packages
+        run: npm run validate:scenarios
+      - run: npm audit --audit-level=high
+
+  function:
+    name: Build and contract-test the mock API Function
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: spikes/mock-api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: spikes/mock-api/package-lock.json
+      - run: npm ci --no-fund
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  secrets:
+    name: Secret and identifier scan (working tree)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: gitleaks (checksum-verified binary)
+        run: |
+          f=gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  $f" | sha256sum -c -
+          tar -xzf "$f" gitleaks
+          ./gitleaks dir . --config .gitleaks.toml --redact --no-banner --verbose

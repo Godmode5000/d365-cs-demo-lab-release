@@ -1,0 +1,30 @@
+{
+  "description": "id-uppercase",
+  "document": {
+    "schemaVersion": "1.0",
+    "id": "CS-Profile",
+    "version": "1.0.0",
+    "title": "Minimal CS",
+    "requires": {
+      "tables": [
+        {
+          "logicalName": "incident",
+          "entitySet": "incidents"
+        }
+      ],
+      "solutions": []
+    },
+    "identity": {
+      "allowedRoles": [
+        "Factory Role"
+      ],
+      "forbiddenRoles": [
+        "System Administrator"
+      ]
+    }
+  },
+  "expect": {
+    "path": "/id",
+    "keyword": "pattern"
+  }
+}

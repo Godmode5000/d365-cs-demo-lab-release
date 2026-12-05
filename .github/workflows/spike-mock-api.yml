@@ -1,0 +1,120 @@
+name: "Milestone 0: S5 mock API spike"
+# EXPERIMENTAL Milestone 0 spike. This is NOT a factory workflow and NOT a supported deployment path.
+# It is kept only as feasibility evidence. Containment: the `guard` job runs first, without secrets or Azure sign-in,
+# and refuses unless the repository is PRIVATE (spikes never run in a public repository), the GitHub Environment is
+# `development` (the demo sandbox), the run is on the current head of `main`, and the confirmation is exactly `SPIKE`.
+# Containment is not branch protection and not independent approval. Use the factory workflows (Preflight, Apply,
+# Validate, Attest, Reset) instead.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment (experimental spikes: development sandbox only)"
+        required: true
+        default: development
+        type: choice
+        options: [development]
+      confirm:
+        description: "Type SPIKE to confirm this experimental spike run (required for every run)"
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: spike-mock-api-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: "Containment: private repository, development only, current main, typed SPIKE"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse unless development, the current head of main and the typed SPIKE confirmation
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          CONFIRM: ${{ inputs.confirm }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then echo "::error::Milestone 0 spikes never run in a public repository (legacy spikes have no independent-approval path)."; exit 1; fi
+          if [ "$TARGET_ENVIRONMENT" != "development" ]; then echo "::error::Milestone 0 spikes are experimental and run only in the development sandbox."; exit 1; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Run Milestone 0 spikes from main."; exit 1; fi
+          head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          if [ "$GITHUB_SHA" != "$head" ]; then echo "::error::Run Milestone 0 spikes from the current head of main."; exit 1; fi
+          if [ "$CONFIRM" != "SPIKE" ]; then echo "::error::Type SPIKE to confirm this experimental spike run."; exit 1; fi
+          echo "Containment passed: private repository, development sandbox, current head of main, typed SPIKE. Not branch protection or independent approval."
+
+  deploy-and-prove:
+    needs: guard
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 30
+    env:
+      TARGET_ENVIRONMENT: ${{ inputs.environment }}
+      RG: ${{ secrets.MOCK_API_RESOURCE_GROUP || vars.MOCK_API_RESOURCE_GROUP }}
+      MOCK_API_APP_ID: ${{ secrets.MOCK_API_APP_ID || vars.MOCK_API_APP_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Sign in with GitHub OIDC (no secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infrastructure (Bicep)
+        id: infra
+        run: |
+          out=$(az deployment group create -g "$RG" -n "mockapi-${{ github.run_id }}" \
+            -f spikes/mock-api/infra/main.bicep \
+            -p envName=dev apiAppId="$MOCK_API_APP_ID" allowedClientIds="['${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}','${{ secrets.CONNECTOR_APP_ID || vars.CONNECTOR_APP_ID }}']" \
+            --query properties.outputs -o json)
+          echo "app=$(echo "$out" | jq -r .functionAppName.value)" >> "$GITHUB_OUTPUT"
+          echo "url=$(echo "$out" | jq -r .baseUrl.value)" >> "$GITHUB_OUTPUT"
+
+      - name: Build function package
+        working-directory: spikes/mock-api
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm prune --omit=dev
+          zip -qr ../../mockapi.zip dist host.json package.json node_modules -x 'dist/test/*'
+
+      - name: Deploy code
+        uses: Azure/functions-action@c5060b3b8bb1ebbcb531abd00c822ecbaa8ea656 # v1.5.7
+        with:
+          app-name: ${{ steps.infra.outputs.app }}
+          package: mockapi.zip
+          sku: flexconsumption
+
+      - name: Prove auth + contract
+        env:
+          MOCK_API_BASE_URL: ${{ steps.infra.outputs.url }}
+        run: node spikes/mock-api-test.ts contract
+
+      - name: Prove documented 503
+        env:
+          MOCK_API_BASE_URL: ${{ steps.infra.outputs.url }}
+        run: |
+          az functionapp config appsettings set -g "$RG" -n "${{ steps.infra.outputs.app }}" --settings DEMO_LAB_FORCE_UNAVAILABLE=true -o none
+          sleep 45
+          node spikes/mock-api-test.ts unavailable || rc=$?
+          az functionapp config appsettings delete -g "$RG" -n "${{ steps.infra.outputs.app }}" --setting-names DEMO_LAB_FORCE_UNAVAILABLE -o none
+          exit "${rc:-0}"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence-s5-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn

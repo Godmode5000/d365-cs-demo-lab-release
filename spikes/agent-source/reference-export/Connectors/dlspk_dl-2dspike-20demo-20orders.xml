@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Connector xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <connectorid>00000000-0000-0000-0000-000000000372</connectorid>
+  <description>Milestone 0 spike: deterministic demo order lookup behind Microsoft Entra ID. Demo data only.</description>
+  <displayname>DL-Spike Demo Orders</displayname>
+  <iconbrandcolor>#007ee5</iconbrandcolor>
+  <name>dlspk_dl-2dspike-20demo-20orders</name>
+  <connectortype>1</connectortype>
+  <openapidefinition>/Connector/dlspk_dl-2dspike-20demo-20orders_openapidefinition.json</openapidefinition>
+  <connectionparameters>/Connector/dlspk_dl-2dspike-20demo-20orders_connectionparameters.json</connectionparameters>
+  <policytemplateinstances>/Connector/dlspk_dl-2dspike-20demo-20orders_policytemplateinstances.json</policytemplateinstances>
+  <iconblob>/Connector/dlspk_dl-2dspike-20demo-20orders_iconblob.Png</iconblob>
+</Connector>

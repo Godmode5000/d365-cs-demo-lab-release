@@ -1,0 +1,38 @@
+{
+  "description": "with-manual",
+  "document": {
+    "spike": "s5c",
+    "scope": "spike",
+    "conclusion": "spike-complete-with-manual-evidence",
+    "failing": [],
+    "remaining": [],
+    "manualEvidenceRequired": [
+      "S5-10b (manual-evidence-required): x"
+    ],
+    "assertions": [
+      {
+        "id": "S1-01",
+        "description": "OIDC token accepted",
+        "expected": "200",
+        "actual": "200",
+        "status": "pass",
+        "at": "2026-12-02T12:00:00Z"
+      },
+      {
+        "id": "S5-10b",
+        "description": "Connector test call",
+        "status": "manual-evidence-required",
+        "at": "2026-12-02T12:00:01Z"
+      }
+    ],
+    "notes": [],
+    "ledger": [],
+    "githubEnvironment": "development",
+    "runId": "1",
+    "commit": "abc",
+    "actor": "bot",
+    "dryRun": false,
+    "startedAt": "2026-12-02T12:00:00Z",
+    "finishedAt": "2026-12-02T12:00:01Z"
+  }
+}

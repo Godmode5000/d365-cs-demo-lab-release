@@ -1,0 +1,14 @@
+{
+  "description": "missing-files",
+  "document": {
+    "schemaVersion": "1.0",
+    "scenario": "scenario.json",
+    "factory": {
+      "minVersion": "0.1.0"
+    }
+  },
+  "expect": {
+    "path": "/",
+    "keyword": "required"
+  }
+}

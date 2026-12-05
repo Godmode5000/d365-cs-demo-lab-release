@@ -1,0 +1,5 @@
+src/
+infra/
+tsconfig.json
+*.ts
+!dist/**

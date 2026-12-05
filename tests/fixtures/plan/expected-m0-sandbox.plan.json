@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "1.0",
+  "scenario": {
+    "id": "retail-delayed-order-chat",
+    "version": "0.1.0"
+  },
+  "githubEnvironment": "development",
+  "createdAt": "2026-12-02T12:00:00Z",
+  "packageHash": "sha256:638970c68ebebb2fece154d950e5c7a4f56ebde39b0425ef55372fb78a29b8c5",
+  "bindings": {
+    "contractVersion": "1.1.0",
+    "fingerprint": "hmac-sha256:865e45ae51e287deda83955bc2134224d033391daf7283e3d431775f1dc5bb52",
+    "keyId": "465d2bf7c002a39f",
+    "names": [
+      "API_HOST",
+      "AZURE_CLIENT_ID",
+      "AZURE_SUBSCRIPTION_ID",
+      "AZURE_TENANT_ID",
+      "CONNECTION_ID",
+      "CONNECTOR_API_NAME",
+      "CONNECTOR_APP_ID",
+      "CONNECTOR_MI_SUBJECT",
+      "DATAVERSE_URL",
+      "MOCK_API_APP_ID",
+      "MOCK_API_RESOURCE_GROUP",
+      "RETAIL_AGENT_UPN"
+    ]
+  },
+  "observedHash": "sha256:4942255de5813d62fc39c9181bf021c23c392c82cbce991047c485251632f55c",
+  "planHash": "sha256:9ca0f9aee5f6d7e79cbcb9ba8fabaea5208920913f190ac10cf37b50ea6910c7",
+  "executable": false,
+  "blockers": [
+    "manual-drift: agent 'retail-assistant': admin-provisioned agent has required drift in useModelKnowledge; the factory cannot change it: fix it in the portal, then re-plan"
+  ],
+  "warnings": [],
+  "actions": [
+    {
+      "resourceKey": "retail-bu",
+      "kind": "businessUnit",
+      "decision": "reuse-owned",
+      "reason": "factory-owned via m0-legacy marker 'bu:retail-demo' (migrate on apply), and matches the scenario"
+    },
+    {
+      "resourceKey": "retail-agents",
+      "kind": "team",
+      "decision": "reuse-owned",
+      "reason": "factory-owned via m0-legacy marker 'team:retail-agents' (migrate on apply), and matches the scenario"
+    },
+    {
+      "resourceKey": "delayed-orders-chat",
+      "kind": "queue",
+      "decision": "reuse-owned",
+      "reason": "factory-owned via m0-legacy marker 'queue:delayed-order' (migrate on apply), and matches the scenario"
+    },
+    {
+      "resourceKey": "delayed-order-cases",
+      "kind": "queue",
+      "decision": "reuse-owned",
+      "reason": "factory-owned via m0-legacy marker 'queue:delayed-order-cases' (migrate on apply), and matches the scenario"
+    },
+    {
+      "resourceKey": "retail-chat",
+      "kind": "workstream",
+      "decision": "manual-present",
+      "reason": "admin-provisioned workstream found and matches the scenario"
+    },
+    {
+      "resourceKey": "orders-connector",
+      "kind": "connector",
+      "decision": "manual-present",
+      "reason": "admin-provisioned connector found and matches the scenario"
+    },
+    {
+      "resourceKey": "order-api",
+      "kind": "mockApi",
+      "decision": "reuse-owned",
+      "reason": "factory-owned via m0-legacy marker 'mockapi:milestone0-spike' (migrate on apply), and matches the scenario"
+    },
+    {
+      "resourceKey": "retail-assistant",
+      "kind": "agent",
+      "decision": "manual-drift",
+      "diff": [
+        {
+          "field": "useModelKnowledge",
+          "severity": "required",
+          "desired": false,
+          "observed": true
+        }
+      ],
+      "reason": "admin-provisioned agent has required drift in useModelKnowledge; the factory cannot change it: fix it in the portal, then re-plan"
+    },
+    {
+      "resourceKey": "fischer-household",
+      "kind": "account",
+      "decision": "create",
+      "reason": "no account with this name exists"
+    },
+    {
+      "resourceKey": "elena-fischer",
+      "kind": "contact",
+      "decision": "create",
+      "reason": "no contact with this name exists"
+    },
+    {
+      "resourceKey": "case-delay-1001",
+      "kind": "case",
+      "decision": "create",
+      "reason": "no case with this name exists"
+    }
+  ]
+}

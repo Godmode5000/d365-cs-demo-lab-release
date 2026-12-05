@@ -1,0 +1,21 @@
+{
+  "description": "unknown-role",
+  "document": {
+    "schemaVersion": "1.0",
+    "scenario": "scenario.json",
+    "factory": {
+      "minVersion": "0.1.0"
+    },
+    "files": [
+      {
+        "path": "scenario.json",
+        "role": "binary",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "expect": {
+    "path": "/files/0/role",
+    "keyword": "enum"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "description": "schema-version-2",
+  "document": {
+    "schemaVersion": "2.0",
+    "id": "cs-minimal",
+    "version": "1.0.0",
+    "title": "Minimal CS",
+    "requires": {
+      "tables": [
+        {
+          "logicalName": "incident",
+          "entitySet": "incidents"
+        }
+      ],
+      "solutions": []
+    },
+    "identity": {
+      "allowedRoles": [
+        "Factory Role"
+      ],
+      "forbiddenRoles": [
+        "System Administrator"
+      ]
+    }
+  },
+  "expect": {
+    "path": "/schemaVersion",
+    "keyword": "const"
+  }
+}

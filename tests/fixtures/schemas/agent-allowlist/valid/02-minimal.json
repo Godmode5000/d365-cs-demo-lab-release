@@ -1,0 +1,12 @@
+{
+  "description": "minimal",
+  "document": {
+    "schemaVersion": "1.0",
+    "guids": [],
+    "urlPrefixes": [],
+    "placeholders": [],
+    "generatedStateKeys": [
+      "publishedOn"
+    ]
+  }
+}

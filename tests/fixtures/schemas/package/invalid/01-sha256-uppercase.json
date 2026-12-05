@@ -1,0 +1,21 @@
+{
+  "description": "sha256-uppercase",
+  "document": {
+    "schemaVersion": "1.0",
+    "scenario": "scenario.json",
+    "factory": {
+      "minVersion": "0.1.0"
+    },
+    "files": [
+      {
+        "path": "scenario.json",
+        "role": "scenario",
+        "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    ]
+  },
+  "expect": {
+    "path": "/files/0/sha256",
+    "keyword": "pattern"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "description": "minimal-queue-only",
+  "document": {
+    "schemaVersion": "1.0",
+    "id": "minimal-queue-only",
+    "version": "1.0.0",
+    "title": "Minimal queue scenario",
+    "profile": {
+      "id": "d365-cs-unified-routing-v1"
+    },
+    "bindings": [],
+    "resources": {
+      "businessUnit": {
+        "key": "bu",
+        "name": "DL-Retail-Demo"
+      },
+      "team": {
+        "key": "team",
+        "name": "DL-Retail-Agents",
+        "businessUnit": "bu"
+      },
+      "queues": [
+        {
+          "key": "cases",
+          "name": "DL-Retail-Cases",
+          "type": "records"
+        }
+      ]
+    },
+    "manualPrerequisites": [],
+    "validations": [
+      {
+        "id": "V-Q-01",
+        "kind": "automated",
+        "target": "cases",
+        "description": "Queue exists"
+      }
+    ],
+    "reset": {
+      "dataOrder": []
+    }
+  }
+}
