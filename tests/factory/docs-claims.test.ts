@@ -53,7 +53,7 @@ test("README: Foundation status, explicit non-implemented boundaries, M0-B gate"
   assert.match(r, /portability is not claimed/i);
 });
 test("Quick start and getting-started point to the Preflight (read-only) workflow, described as read-only", () => {
-  const qs = section(read("README.md"), "## Quick start");
+  const qs = section(read("README.md"), "### Live path: your own private copy and demo sandbox");
   assert.match(qs, /Actions → "Preflight \(read-only\)"/);
   assert.match(qs, /read-only/); assert.match(qs, /plan/); assert.match(qs, /evidence report/);
   assert.doesNotMatch(qs, /feasibility spike|`s1`/);
@@ -206,15 +206,40 @@ test("README opens with a plain-language introduction, the two ways to use it, w
   for (const re of [/Checks a Dynamics 365 Customer Service demo sandbox before making changes/, /Creates, validates and resets the account, contact and case data that the scenario owns/,
     /Verifies that the case lands in the expected queue, and records evidence/, /Copilot order-status demo where the required connector and agent have been prepared manually\. Agent and connector setup are not automated/])
     assert.match(today, re, String(re));
-  const limits = today.slice(today.indexOf("> [!IMPORTANT]"));
-  assert.ok(today.includes("> [!IMPORTANT]"), "important limits callout follows the list");
+  const limits = section(readme, "## Important limits");
+  assert.ok(limits.includes("> [!IMPORTANT]"), "important limits stay a highlighted callout");
   for (const re of [/Experimental public preview, not a customer-ready deployment tool/, /Do not use it in production or customer environments/,
     /reading, learning and adapting in your own private copy/, /Cross-environment portability is not yet proven \(M0-B is pending\)/,
     /write workflows intentionally refuse to run \(\[why\]\(#in-a-public-repository-live-writes-are-refused\)\)/])
     assert.match(limits, re, String(re));
-  // Order: introduction, what it does today (with limits), detailed release status, then who it is for.
-  const at = (h: string) => readme.indexOf(h);
-  assert.ok(at("## What it does today") < at("## Release status and evidence") && at("## Release status and evidence") < at("## Who this is for and not for"));
+});
+
+// ---- README order: practical material (what it does, quick start, architecture, guides) before limits, status and history ----
+test("README top-level order: practical sections first, then limits and release status, then the remaining sections in their existing order", () => {
+  const readme = read("README.md");
+  const h2 = readme.split("\n").filter(l => l.startsWith("## ")).map(l => l.slice(3));
+  assert.deepEqual(h2.slice(0, 6), ["What it does today", "Quick start", "Architecture", "Guides", "Important limits", "Release status and evidence"]);
+  // The remaining sections keep their relative order (new sections may be added between them).
+  const rest = ["Who this is for and not for", "What it does and does not do", "Current status", "Supported platform profile", "Security model (summary)",
+    "Automatic, manual and unsupported", "Public-preview release record", "Licence and independence"];
+  const idx = rest.map(h => h2.indexOf(h));
+  assert.ok(idx.every(i => i >= 6), `every remaining section exists after the release status: ${rest.filter((_, k) => idx[k] < 6)}`);
+  assert.deepEqual([...idx].sort((a, b) => a - b), idx, "remaining sections keep their relative order");
+});
+test("README: no release-status, migration, historical-evidence or maturity text before the Guides; Quick start leads with the offline path", () => {
+  const readme = read("README.md");
+  // The Guides table is a list of links and may name these documents; everything above it is practical material only.
+  const practical = readme.slice(0, readme.indexOf("## Guides"));
+  for (const re of [/Release status/i, /Maturity/i, /historical/i, /single-commit history|not transferred|migrat/i, /\bMilestone [0-9]/, /owner-attest/i, /demo-ready/])
+    assert.doesNotMatch(practical, re, String(re));
+  const qs = readme.slice(readme.indexOf("## Quick start"), readme.indexOf("## Architecture"));
+  const offline = qs.indexOf("### Safe first path"), live = qs.indexOf("### Live path: your own private copy and demo sandbox");
+  assert.ok(offline > 0 && live > offline, "the offline path comes before the live path");
+  assert.match(qs.slice(0, offline), /\[operator runbook\]\(docs\/operator-runbook\.md\)/, "live setup is pointed to the runbook up front");
+  assert.match(qs.slice(live), /\[operator runbook\]\(docs\/operator-runbook\.md\)/);
+  // The architecture diagram and the full Guides table sit next to the Quick start.
+  assert.match(section(readme, "## Architecture"), /```mermaid\nflowchart LR[\s\S]*W -- OIDC token --> F[\s\S]*```/);
+  assert.ok(section(readme, "## Guides").split("\n").filter(l => /^\| \[/.test(l)).length >= 17, "full Guides table");
 });
 
 // ---- Public-preview hardening: positioning, M0-B reclassified, user guidance, release plan ----
