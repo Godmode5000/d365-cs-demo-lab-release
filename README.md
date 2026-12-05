@@ -1,6 +1,30 @@
 # Dynamics 365 Customer Service Demo Lab
 
-A scenario-driven factory for **preparing, validating with evidence, and resetting** Dynamics 365 Customer Service demonstrations. It runs only from GitHub Actions, signs in to Microsoft clouds with GitHub OpenID Connect (OIDC), and keeps no credentials in source.
+Dynamics 365 Customer Service Demo Lab helps you prepare a repeatable demo without rebuilding the sample data by hand every time. A scenario file describes the demo: the sample customer, contact, support case, queue placement and order-status behaviour.
+
+GitHub Actions can check whether a demo sandbox is ready, create only the demo data the scenario owns, validate the result, produce a redacted evidence report, and later remove only that demo data. Everything runs from GitHub Actions and signs in to Microsoft with GitHub-to-Microsoft sign-in (OpenID Connect, OIDC), so no credentials are stored in source code.
+
+There are two ways to use it:
+
+1. **Learn from it:** read or clone the project and run the [offline checks](#safe-first-path-read-the-source-and-run-offline-validation-no-cloud-no-secrets) to study the reference implementation. No cloud account or secret is needed.
+2. **Adapt it:** in your own private copy, with your own demo sandbox, Microsoft Entra setup, Azure subscription, GitHub Environment secrets and [manual prerequisites](docs/manual-prerequisites.md).
+
+## What it does today
+
+- Checks a Dynamics 365 Customer Service demo sandbox before making changes (read-only preflight).
+- Creates, validates and resets the account, contact and case data that the scenario owns.
+- Verifies that the case lands in the expected queue, and records evidence for every check.
+- Supports a Copilot order-status demo where the required connector and agent have been prepared manually. Agent and connector setup are not automated.
+
+> [!IMPORTANT]
+> **Important limits**
+> - Experimental public preview, not a customer-ready deployment tool.
+> - Do not use it in production or customer environments.
+> - This public repository is for reading, learning and adapting in your own private copy.
+> - Cross-environment portability is not yet proven (M0-B is pending).
+> - In this public repository, write workflows intentionally refuse to run ([why](#in-a-public-repository-live-writes-are-refused)).
+
+## Release status and evidence
 
 > **Release status: experimental public preview (reference implementation).**
 > This repository starts from a **clean, single-commit history**: the original development repository's history, workflow runs, logs, artifacts and attestations were not transferred, and this repository has no GitHub Environment, secrets or connection to a live environment ([release record](docs/release-record.md)).
