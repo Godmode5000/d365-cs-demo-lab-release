@@ -192,11 +192,38 @@ test("spike workflows are documented as experimental, contained, and not a repla
   assert.match(read("docs/security.md"), /Containment and the sandbox exception do not replace branch protection or independent review/);
 });
 
+// ---- README opening: plain-language introduction, what it does today, important limits, then the detailed status ----
+test("README opens with a plain-language introduction, the two ways to use it, what it does today and the important limits", () => {
+  const readme = read("README.md");
+  const intro = readme.slice(0, readme.indexOf("## What it does today"));
+  assert.match(intro, /^# Dynamics 365 Customer Service Demo Lab\n/);
+  assert.match(intro, /repeatable demo without rebuilding the sample data by hand/);
+  assert.match(intro, /create only the demo data the scenario owns[^\n]*redacted evidence report[^\n]*remove only that demo data/);
+  assert.match(intro, /no credentials are stored in source code/);
+  assert.match(intro, /1\. \*\*Learn from it:\*\*[^\n]*offline checks/);
+  assert.match(intro, /2\. \*\*Adapt it:\*\* in your own private copy, with your own demo sandbox, Microsoft Entra setup, Azure subscription, GitHub Environment secrets and \[manual prerequisites\]/);
+  const today = section(readme, "## What it does today");
+  for (const re of [/Checks a Dynamics 365 Customer Service demo sandbox before making changes/, /Creates, validates and resets the account, contact and case data that the scenario owns/,
+    /Verifies that the case lands in the expected queue, and records evidence/, /Copilot order-status demo where the required connector and agent have been prepared manually\. Agent and connector setup are not automated/])
+    assert.match(today, re, String(re));
+  const limits = today.slice(today.indexOf("> [!IMPORTANT]"));
+  assert.ok(today.includes("> [!IMPORTANT]"), "important limits callout follows the list");
+  for (const re of [/Experimental public preview, not a customer-ready deployment tool/, /Do not use it in production or customer environments/,
+    /reading, learning and adapting in your own private copy/, /Cross-environment portability is not yet proven \(M0-B is pending\)/,
+    /write workflows intentionally refuse to run \(\[why\]\(#in-a-public-repository-live-writes-are-refused\)\)/])
+    assert.match(limits, re, String(re));
+  // Order: introduction, what it does today (with limits), detailed release status, then who it is for.
+  const at = (h: string) => readme.indexOf(h);
+  assert.ok(at("## What it does today") < at("## Release status and evidence") && at("## Release status and evidence") < at("## Who this is for and not for"));
+});
+
 // ---- Public-preview hardening: positioning, M0-B reclassified, user guidance, release plan ----
 const NOT_CLAIMS = [/not\*?\*? cross-environment proven/i, /not\*?\*? customer-ready/i, /not\*?\*? independently approved/i, /not\*?\*? a supported self-service deployment tool/i];
 test("public-preview positioning is prominent in README, runbook, known limitations, getting started and the release record", () => {
   const readme = read("README.md");
-  const banner = readme.slice(0, readme.indexOf("## Who this is for"));
+  // The detailed status sits in its own section directly after the plain-language introduction, before "Who this is for".
+  const banner = section(readme, "## Release status and evidence");
+  assert.ok(readme.indexOf("## Release status and evidence") < readme.indexOf("## Who this is for"), "release status stays above Who this is for");
   assert.match(banner, /Release status: experimental public preview \(reference implementation\)\.\*\*/);
   assert.match(banner, /\*\*clean, single-commit history\*\*[^\n]*were not transferred[^\n]*no GitHub Environment, secrets or connection to a live environment[^\n]*\[release record\]\(docs\/release-record\.md\)/);
   assert.doesNotMatch(banner, /private, in preparation/);
@@ -256,7 +283,7 @@ test("evidence status separates historical sandbox evidence, non-transferable ex
 });
 test("every place that cites live results points to evidence status as historical, private-repository evidence", () => {
   const readme = read("README.md");
-  assert.match(readme.slice(0, readme.indexOf("## Who this is for")), /\*\*historical evidence from the private development repository\*\*[^\n]*\[evidence status\]\(docs\/evidence-status\.md\)/);
+  assert.match(section(readme, "## Release status and evidence"), /\*\*historical evidence from the private development repository\*\*[^\n]*\[evidence status\]\(docs\/evidence-status\.md\)/);
   assert.match(section(readme, "## Current status"), /\*\*Historical evidence\.\*\*/);
   for (const [f, h] of [["docs/reference/evidence-model.md", "## Historical live examples (private development repository)"],
     ["docs/plans/milestone-2-apply-and-validation.md", "## 12c. First live sandbox cycle (2026-12-02)"],
