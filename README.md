@@ -16,8 +16,89 @@ There are two ways to use it:
 - Verifies that the case lands in the expected queue, and records evidence for every check.
 - Supports a Copilot order-status demo where the required connector and agent have been prepared manually. Agent and connector setup are not automated.
 
+## Quick start
+
+Start with the offline path. The live path needs your own private copy and demo sandbox; follow the [operator runbook](docs/operator-runbook.md).
+
+### Safe first path: read the source and run offline validation (no cloud, no secrets)
+
+```
+git clone <your copy of this repository>
+cd <your-repository>
+npm ci --ignore-scripts
+npm run typecheck
+npm test                     # unit, schema, golden, contract and workflow tests with fakes
+npm run validate:scenarios   # scenario package, binding contract and profile validation
+```
+
+None of these commands contacts Microsoft clouds or needs a secret. The live workflow path (preflight, apply, attest, validate, reset) is separate and needs everything listed under [Who this is for](#who-this-is-for-and-not-for); see the [operator runbook](docs/operator-runbook.md).
+
+### Live path: your own private copy and demo sandbox
+
+1. Read [docs/getting-started.md](docs/getting-started.md) and use a **demo sandbox**, never production.
+2. Do the one-time setup in [docs/bootstrap-environment.md](docs/bootstrap-environment.md).
+3. Complete the [manual prerequisites](docs/manual-prerequisites.md) the scenario needs (workstream, admin-owned connector with managed identity, connection).
+4. Run **Actions → "Preflight (read-only)"** with your GitHub Environment and the scenario `scenarios/retail-delayed-order-chat`. It is **read-only**: it checks identity, profile, bindings and manual prerequisites, then writes a **plan** and a redacted **evidence report** as an artifact. It deploys nothing and changes nothing. A blocked plan or drift shows as `fail`; `preflight-complete-with-manual-evidence` lists the checks a person still has to do.
+5. For the full supported cycle in the `development` sandbox (preflight, apply, browser checks, attest, validate, reset), follow the [operator runbook](docs/operator-runbook.md). [docs/running-a-scenario.md](docs/running-a-scenario.md) lists every workflow and what is still planned.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph GitHub
+    R[Repository<br/>scenario source, spike code,<br/>no credentials]
+    W[GitHub Actions workflow<br/>protected Environment]
+    E[(Evidence artifacts<br/>JSON + Markdown)]
+  end
+  subgraph Entra[Microsoft Entra ID]
+    F[Factory app registration<br/>federated credential only]
+    C[Connector app registration<br/>federated credential only]
+  end
+  subgraph PP[Power Platform environment: demo sandbox]
+    D[Dataverse<br/>BU, team, queues, cases]
+    UR[Unified Routing<br/>workstream: admin-created]
+    CS[Copilot Studio agent]
+    CN[Custom connector<br/>admin-owned, managed identity]
+  end
+  subgraph Azure
+    API[Mock order API<br/>Azure Functions + Easy Auth]
+  end
+  R --> W
+  W -- OIDC token --> F
+  F -- Web API / pac CLI --> D
+  F -- Bicep deploy --> API
+  W --> E
+  CS -- tool call --> CN
+  CN -- federated credential --> C
+  C -- Entra token --> API
+  D --- UR
+```
+
+## Guides
+
+| Guide | Purpose |
+|---|---|
+| [Getting started](docs/getting-started.md) | From fork to the first read-only preflight |
+| [Bootstrap an environment](docs/bootstrap-environment.md) | One-time Entra, GitHub, Dataverse and Azure setup |
+| [Manual prerequisites](docs/manual-prerequisites.md) | Exact browser steps the factory cannot automate |
+| [Release record](docs/release-record.md) | What this public-preview repository is, what it contains and what it does not |
+| [Evidence status](docs/evidence-status.md) | Historical sandbox evidence vs non-transferable attestations and artifacts vs what the public preview can show |
+| [Operator runbook](docs/operator-runbook.md) | The supported `development` cycle step by step: inputs, approvals, artifacts, expiry, owner-attestation limits |
+| [Running a scenario](docs/running-a-scenario.md) | Plan, approve, apply, validate, reset, teardown (current vs planned) |
+| [Evidence and reset](docs/evidence-and-reset.md) | Evidence statuses, conclusions, ownership, reset safety |
+| [Security](docs/security.md) | Threat model, trust boundaries, secrets policy, residual risks |
+| [Troubleshooting](docs/troubleshooting.md) | Common failures and what they mean |
+| [Known limitations](docs/known-limitations.md) | Platform limits and open spikes |
+| [Contributing](docs/contributing.md) | Rules for scenarios, code and evidence |
+| [Reference: scenario package](docs/reference/scenario-schema.md) | Schemas, binding contract, profile, validation rules |
+| [Reference: plan and hashes](docs/reference/plan-and-hashes.md) | Canonical hashing, HMAC fingerprint, decisions, stale-plan rule |
+| [Reference: evidence model](docs/reference/evidence-model.md) | Scopes, conclusions, report pipeline, run reports |
+| [M0-B portability acceptance](docs/spikes/replication.md) | Repeatable fresh-environment procedure (pending) |
+| [Milestone 0 record](docs/spikes/milestone-0.md) | What was proven, how, and with which evidence |
+
+## Important limits
+
 > [!IMPORTANT]
-> **Important limits**
 > - Experimental public preview, not a customer-ready deployment tool.
 > - Do not use it in production or customer environments.
 > - This public repository is for reading, learning and adapting in your own private copy.
@@ -47,19 +128,6 @@ There are two ways to use it:
 | Experienced builders who will create and own **their own** demo sandbox and adapt the code at their own risk | Anyone expecting the maintainer's environment, identifiers or evidence to work for them |
 
 **If you run anything live, everything is yours:** your own demo-only Power Platform environment with Dynamics 365 Customer Service and Copilot Studio, your own Microsoft Entra application registration and federated credential, your own Azure subscription, your own GitHub repository (a copy or fork) with your own GitHub Environment secrets, and the [manual prerequisites](docs/manual-prerequisites.md) done by you. Never reuse the maintainer's environment, identifiers, run IDs or evidence artifacts: they prove nothing about your environment, and the live evidence here is historical, from one development sandbox in the maintainer's private repository ([evidence status](docs/evidence-status.md)).
-
-### Safe first path: read the source and run offline validation (no cloud, no secrets)
-
-```
-git clone <your copy of this repository>
-cd <your-repository>
-npm ci --ignore-scripts
-npm run typecheck
-npm test                     # unit, schema, golden, contract and workflow tests with fakes
-npm run validate:scenarios   # scenario package, binding contract and profile validation
-```
-
-None of these commands contacts Microsoft clouds or needs a secret. The live workflow path (preflight, apply, attest, validate, reset) is separate and needs everything in the paragraph above; see the [operator runbook](docs/operator-runbook.md).
 
 ### In a public repository, live writes are refused
 
@@ -109,39 +177,6 @@ Full detail: [docs/spikes/milestone-0.md](docs/spikes/milestone-0.md). These are
 | **Unsupported for the factory identity** | Creating workstreams (Microsoft's plug-in rejects application users). Setting authentication on a connector the factory created. Authoring route-to-queue rules (undocumented format). `pac copilot status` (CLI defect) |
 | **Not yet proven** | Replication of the connector, managed identity, connection reference and agent tool into a second environment. Chat-channel attachment and readiness. A case created by the agent with the expected customer, order context and queue. Multi-rule routing through supported automation. A fully automated end-to-end customer chat validation |
 
-## Architecture
-
-```mermaid
-flowchart LR
-  subgraph GitHub
-    R[Repository<br/>scenario source, spike code,<br/>no credentials]
-    W[GitHub Actions workflow<br/>protected Environment]
-    E[(Evidence artifacts<br/>JSON + Markdown)]
-  end
-  subgraph Entra[Microsoft Entra ID]
-    F[Factory app registration<br/>federated credential only]
-    C[Connector app registration<br/>federated credential only]
-  end
-  subgraph PP[Power Platform environment: demo sandbox]
-    D[Dataverse<br/>BU, team, queues, cases]
-    UR[Unified Routing<br/>workstream: admin-created]
-    CS[Copilot Studio agent]
-    CN[Custom connector<br/>admin-owned, managed identity]
-  end
-  subgraph Azure
-    API[Mock order API<br/>Azure Functions + Easy Auth]
-  end
-  R --> W
-  W -- OIDC token --> F
-  F -- Web API / pac CLI --> D
-  F -- Bicep deploy --> API
-  W --> E
-  CS -- tool call --> CN
-  CN -- federated credential --> C
-  C -- Entra token --> API
-  D --- UR
-```
-
 ## Supported platform profile
 
 Profile `d365-cs-unified-routing-v1` (checked by spike S2):
@@ -173,36 +208,6 @@ Full detail: [docs/security.md](docs/security.md).
 - **Unsupported:** no supported API or tool exists for the factory identity. It is documented with a workaround.
 
 Workflow runs are **red** when the evidence concludes `fail`; apply and reset runs are also red on `incomplete`. Evidence artifacts are uploaded either way. Spike reports conclude at most `spike-complete`. Only a complete scenario validation may conclude `demo-ready`, and never while a manual check lacks a current owner-attested pass or a not-run, blocked or spike-required check remains. See [docs/evidence-and-reset.md](docs/evidence-and-reset.md).
-
-## Quick start
-
-1. Read [docs/getting-started.md](docs/getting-started.md) and use a **demo sandbox**, never production.
-2. Do the one-time setup in [docs/bootstrap-environment.md](docs/bootstrap-environment.md).
-3. Complete the [manual prerequisites](docs/manual-prerequisites.md) the scenario needs (workstream, admin-owned connector with managed identity, connection).
-4. Run **Actions → "Preflight (read-only)"** with your GitHub Environment and the scenario `scenarios/retail-delayed-order-chat`. It is **read-only**: it checks identity, profile, bindings and manual prerequisites, then writes a **plan** and a redacted **evidence report** as an artifact. It deploys nothing and changes nothing. A blocked plan or drift shows as `fail`; `preflight-complete-with-manual-evidence` lists the checks a person still has to do.
-5. For the full supported cycle in the `development` sandbox (preflight, apply, browser checks, attest, validate, reset), follow the [operator runbook](docs/operator-runbook.md). [docs/running-a-scenario.md](docs/running-a-scenario.md) lists every workflow and what is still planned.
-
-## Guides
-
-| Guide | Purpose |
-|---|---|
-| [Getting started](docs/getting-started.md) | From fork to the first read-only preflight |
-| [Bootstrap an environment](docs/bootstrap-environment.md) | One-time Entra, GitHub, Dataverse and Azure setup |
-| [Manual prerequisites](docs/manual-prerequisites.md) | Exact browser steps the factory cannot automate |
-| [Release record](docs/release-record.md) | What this public-preview repository is, what it contains and what it does not |
-| [Evidence status](docs/evidence-status.md) | Historical sandbox evidence vs non-transferable attestations and artifacts vs what the public preview can show |
-| [Operator runbook](docs/operator-runbook.md) | The supported `development` cycle step by step: inputs, approvals, artifacts, expiry, owner-attestation limits |
-| [Running a scenario](docs/running-a-scenario.md) | Plan, approve, apply, validate, reset, teardown (current vs planned) |
-| [Evidence and reset](docs/evidence-and-reset.md) | Evidence statuses, conclusions, ownership, reset safety |
-| [Security](docs/security.md) | Threat model, trust boundaries, secrets policy, residual risks |
-| [Troubleshooting](docs/troubleshooting.md) | Common failures and what they mean |
-| [Known limitations](docs/known-limitations.md) | Platform limits and open spikes |
-| [Contributing](docs/contributing.md) | Rules for scenarios, code and evidence |
-| [Reference: scenario package](docs/reference/scenario-schema.md) | Schemas, binding contract, profile, validation rules |
-| [Reference: plan and hashes](docs/reference/plan-and-hashes.md) | Canonical hashing, HMAC fingerprint, decisions, stale-plan rule |
-| [Reference: evidence model](docs/reference/evidence-model.md) | Scopes, conclusions, report pipeline, run reports |
-| [M0-B portability acceptance](docs/spikes/replication.md) | Repeatable fresh-environment procedure (pending) |
-| [Milestone 0 record](docs/spikes/milestone-0.md) | What was proven, how, and with which evidence |
 
 ## Public-preview release record
 
