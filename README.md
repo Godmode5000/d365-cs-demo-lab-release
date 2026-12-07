@@ -22,8 +22,10 @@ Start with the offline path. The live path needs your own private copy and demo 
 
 ### Safe first path: read the source and run offline validation (no cloud, no secrets)
 
+You need Git and **Node.js 24 or later** (CI runs on Node.js 24). Clone this repository, or your own fork of it:
+
 ```
-git clone <your copy of this repository>
+git clone <URL of this repository or of your fork>
 cd <your-repository>
 npm ci --ignore-scripts
 npm run typecheck
@@ -76,23 +78,40 @@ flowchart LR
 
 ## Guides
 
+### Start here
+
 | Guide | Purpose |
 |---|---|
 | [Getting started](docs/getting-started.md) | From fork to the first read-only preflight |
+| [Release record](docs/release-record.md) | What this public-preview repository is, what it contains and what it does not |
+| [Known limitations](docs/known-limitations.md) | Platform limits and open spikes |
+
+### Run it
+
+| Guide | Purpose |
+|---|---|
 | [Bootstrap an environment](docs/bootstrap-environment.md) | One-time Entra, GitHub, Dataverse and Azure setup |
 | [Manual prerequisites](docs/manual-prerequisites.md) | Exact browser steps the factory cannot automate |
-| [Release record](docs/release-record.md) | What this public-preview repository is, what it contains and what it does not |
-| [Evidence status](docs/evidence-status.md) | Historical sandbox evidence vs non-transferable attestations and artifacts vs what the public preview can show |
 | [Operator runbook](docs/operator-runbook.md) | The supported `development` cycle step by step: inputs, approvals, artifacts, expiry, owner-attestation limits |
 | [Running a scenario](docs/running-a-scenario.md) | Plan, approve, apply, validate, reset, teardown (current vs planned) |
 | [Evidence and reset](docs/evidence-and-reset.md) | Evidence statuses, conclusions, ownership, reset safety |
-| [Security](docs/security.md) | Threat model, trust boundaries, secrets policy, residual risks |
 | [Troubleshooting](docs/troubleshooting.md) | Common failures and what they mean |
-| [Known limitations](docs/known-limitations.md) | Platform limits and open spikes |
-| [Contributing](docs/contributing.md) | Rules for scenarios, code and evidence |
+
+### Reference
+
+| Guide | Purpose |
+|---|---|
 | [Reference: scenario package](docs/reference/scenario-schema.md) | Schemas, binding contract, profile, validation rules |
 | [Reference: plan and hashes](docs/reference/plan-and-hashes.md) | Canonical hashing, HMAC fingerprint, decisions, stale-plan rule |
 | [Reference: evidence model](docs/reference/evidence-model.md) | Scopes, conclusions, report pipeline, run reports |
+| [Security](docs/security.md) | Threat model, trust boundaries, secrets policy, residual risks |
+| [Contributing](docs/contributing.md) | Rules for scenarios, code and evidence |
+
+### Background
+
+| Guide | Purpose |
+|---|---|
+| [Evidence status](docs/evidence-status.md) | Historical sandbox evidence vs non-transferable attestations and artifacts vs what the public preview can show |
 | [M0-B portability acceptance](docs/spikes/replication.md) | Repeatable fresh-environment procedure (pending) |
 | [Milestone 0 record](docs/spikes/milestone-0.md) | What was proven, how, and with which evidence |
 
@@ -104,6 +123,20 @@ flowchart LR
 > - This public repository is for reading, learning and adapting in your own private copy.
 > - Cross-environment portability is not yet proven (M0-B is pending).
 > - In this public repository, write workflows intentionally refuse to run ([why](#in-a-public-repository-live-writes-are-refused)).
+
+## Key terms
+
+| Term | Meaning |
+|---|---|
+| Scenario | A versioned package under `scenarios/` that describes one demo: its sample data, queues, expected results and the manual steps it needs. |
+| Factory | The TypeScript code in `factory/` and the GitHub Actions workflows that check, apply, validate and reset a scenario. |
+| Spike | Early experimental code in `spikes/` that tested whether something can be done at all (Milestone 0). Spike results are not factory features, and spike workflows are not supported deployment paths. |
+| M0-A / M0-B | The two Milestone 0 gates. **M0-A** (feasibility in one sandbox) is accepted. **M0-B** (repeating the setup in a second, fresh sandbox) is pending, so portability is not claimed. |
+| `development` environment | The GitHub Environment name for the demo sandbox. It is the only environment where live writes can run without a second reviewer, under the sandbox exception, and only in a private repository. |
+| Sandbox exception | The owner-authorised rule that lets writes run in `development` after a typed confirmation (such as `APPLY` or `RESET`) instead of an independent reviewer. It is **not independent approval**. |
+| Owner attestation | The repository owner's record of a browser check they did themselves, such as a test chat with the agent. It goes stale when the checked connector, agent or scenario changes, expires after 7 days, and is **not independent approval**. |
+| HMAC fingerprint | A keyed hash (HMAC-SHA256) of the environment-specific values a plan was made for. A later run can tell that those values changed without the plan storing them ([reference](docs/reference/plan-and-hashes.md)). |
+| Check IDs | Every check in an evidence report has an ID whose prefix names its stage: `PF-` preflight, `AP-` apply, `RS-` reset, `V-` validation; spike checks have their own IDs, such as `S4-04`. For example, `V-CN-03` is the connector test call, and `V-AG-02` and `V-AG-03` are the agent test chats; these three are the manual checks. |
 
 ## Release status and evidence
 
@@ -221,10 +254,10 @@ This repository is the **experimental public preview**. The [release record](doc
 - [x] Working tree free of environment URLs, tenant IDs, user identifiers, connection IDs and credentials (gitleaks with custom rules).
 - [x] **Write-capable workflows refuse before credentials in a public repository:** factory writes need the full independent-review configuration and a protected `main`; owner attestation and all legacy spikes are refused. Tested.
 - [x] **Milestone 0 spike workflows contained:** experimental, `development` only, current head of `main`, typed `SPIKE`, enforced by a secret-free guard job and tested. This is not branch protection and not independent approval.
-- [ ] Full-history secret and identifier scan (`Public readiness`) green on this repository.
-- [ ] `main` branch protection (pull requests and CI checks required, no force push or deletion), applied when the repository becomes public.
-- [ ] Secret scanning with push protection and private vulnerability reporting, enabled when the repository becomes public.
-- [ ] Final review by the repository owner, then change visibility.
+- [x] Full-history secret and identifier scan (`Public readiness`) green on this repository.
+- [x] `main` branch protection (pull requests and CI checks required, no force push or deletion), applied when the repository became public.
+- [x] Secret scanning with push protection and private vulnerability reporting, enabled when the repository became public ([security policy](SECURITY.md)).
+- [x] Final review by the repository owner, then visibility changed to public.
 
 ### General-availability gates (not required for the public preview)
 
@@ -238,3 +271,5 @@ Required before calling this portable, reusable, supported, customer-ready or ge
 ## Licence and independence
 
 MIT licensed. See [LICENSE](LICENSE). This project is independently implemented. It contains no code, assets, documentation or schemas copied from third-party Dynamics repositories, and it does not depend on them. It is not affiliated with or endorsed by Microsoft.
+
+Microsoft, Dynamics 365, Dataverse, Power Platform, Copilot Studio, Microsoft Entra, and Azure are trademarks of the Microsoft group of companies.
