@@ -61,14 +61,17 @@ test("Quick start and getting-started point to the Preflight (read-only) workflo
   assert.match(gs, /Actions → "Preflight \(read-only\)"/);
   assert.match(section(read("docs/bootstrap-environment.md"), "## 6. Verify"), /Preflight \(read-only\)/);
 });
-test("README public-preview release record: clean history and no credentials are checked; visibility-time steps stay open", () => {
+test("README public-preview release record: clean history, no credentials and the visibility-time protections are checked", () => {
   const cl = section(read("README.md"), "## Public-preview release record");
   assert.match(cl, /\[release record\]\(docs\/release-record\.md\)/);
   for (const done of [/- \[x\] \*\*Clean, single-commit history\.\*\*[^\n]*not transferred/, /- \[x\] \*\*No credentials or live connection\.\*\*[^\n]*No GitHub Environment, no secrets, no variables/,
     /- \[x\] Every third-party action pinned to a full commit SHA/, /- \[x\] \*\*Write-capable workflows refuse before credentials in a public repository/, /- \[x\] \*\*Milestone 0 spike workflows contained/])
     assert.match(cl, done);
-  for (const open of [/- \[ \] Full-history secret and identifier scan/, /- \[ \] `main` branch protection/, /- \[ \] Secret scanning with push protection/, /- \[ \] Final review by the repository owner/])
-    assert.match(cl, open);
+  // Done when the repository became public: full-history scan, main protection, secret scanning and private vulnerability reporting.
+  for (const done of [/- \[x\] Full-history secret and identifier scan/, /- \[x\] `main` branch protection \(pull requests and CI checks required, no force push or deletion\)/,
+    /- \[x\] Secret scanning with push protection and private vulnerability reporting/, /- \[x\] Final review by the repository owner/])
+    assert.match(cl, done);
+  assert.doesNotMatch(section(read("README.md"), "## Public-preview release record"), /- \[ \]/, "no stale open public-preview item");
   // The old repository's history and its removal steps are not described here.
   assert.doesNotMatch(cl, /Git history clean|early commits|Old workflow runs and artifacts deleted|destructive step|demo data reset before migration/i);
   for (const f of ["README.md", "docs/security.md"]) assert.doesNotMatch(read(f), /unused client secret until|pending deletion/i, f);
@@ -218,12 +221,12 @@ test("README opens with a plain-language introduction, the two ways to use it, w
 test("README top-level order: practical sections first, then limits and release status, then the remaining sections in their existing order", () => {
   const readme = read("README.md");
   const h2 = readme.split("\n").filter(l => l.startsWith("## ")).map(l => l.slice(3));
-  assert.deepEqual(h2.slice(0, 6), ["What it does today", "Quick start", "Architecture", "Guides", "Important limits", "Release status and evidence"]);
+  assert.deepEqual(h2.slice(0, 7), ["What it does today", "Quick start", "Architecture", "Guides", "Important limits", "Key terms", "Release status and evidence"]);
   // The remaining sections keep their relative order (new sections may be added between them).
   const rest = ["Who this is for and not for", "What it does and does not do", "Current status", "Supported platform profile", "Security model (summary)",
     "Automatic, manual and unsupported", "Public-preview release record", "Licence and independence"];
   const idx = rest.map(h => h2.indexOf(h));
-  assert.ok(idx.every(i => i >= 6), `every remaining section exists after the release status: ${rest.filter((_, k) => idx[k] < 6)}`);
+  assert.ok(idx.every(i => i >= 7), `every remaining section exists after the release status: ${rest.filter((_, k) => idx[k] < 7)}`);
   assert.deepEqual([...idx].sort((a, b) => a - b), idx, "remaining sections keep their relative order");
 });
 test("README: no release-status, migration, historical-evidence or maturity text before the Guides; Quick start leads with the offline path", () => {
@@ -239,7 +242,53 @@ test("README: no release-status, migration, historical-evidence or maturity text
   assert.match(qs.slice(live), /\[operator runbook\]\(docs\/operator-runbook\.md\)/);
   // The architecture diagram and the full Guides table sit next to the Quick start.
   assert.match(section(readme, "## Architecture"), /```mermaid\nflowchart LR[\s\S]*W -- OIDC token --> F[\s\S]*```/);
-  assert.ok(section(readme, "## Guides").split("\n").filter(l => /^\| \[/.test(l)).length >= 17, "full Guides table");
+  // The Guides are grouped under four subheadings; together they keep every guide link.
+  const guides = readme.slice(readme.indexOf("## Guides"), readme.indexOf("## Important limits"));
+  const groups = guides.split("\n").filter(l => l.startsWith("### ")).map(l => l.slice(4));
+  assert.deepEqual(groups, ["Start here", "Run it", "Reference", "Background"]);
+  const links = guides.split("\n").filter(l => /^\| \[/.test(l)).map(l => l.match(/\]\(([^)]+)\)/)![1]).sort();
+  assert.deepEqual(links, ["docs/bootstrap-environment.md", "docs/contributing.md", "docs/evidence-and-reset.md", "docs/evidence-status.md", "docs/getting-started.md",
+    "docs/known-limitations.md", "docs/manual-prerequisites.md", "docs/operator-runbook.md", "docs/reference/evidence-model.md", "docs/reference/plan-and-hashes.md",
+    "docs/reference/scenario-schema.md", "docs/release-record.md", "docs/running-a-scenario.md", "docs/security.md", "docs/spikes/milestone-0.md",
+    "docs/spikes/replication.md", "docs/troubleshooting.md"], "all 17 guides, each once");
+});
+
+// ---- Newcomer guidance: key terms, Node.js version, clone target, licence, security policy, contributing ----
+test("README: Key terms explains the project's vocabulary without weakening any limit", () => {
+  const kt = section(read("README.md"), "## Key terms");
+  for (const term of ["Scenario", "Factory", "Spike", "M0-A / M0-B", "`development` environment", "Sandbox exception", "Owner attestation", "HMAC fingerprint", "Check IDs"])
+    assert.ok(kt.includes(`| ${term} |`), term);
+  assert.match(kt, /M0-B\*\* \([^)]*\) is pending, so portability is not claimed/);
+  assert.match(kt, /Sandbox exception[^\n]*\*\*not independent approval\*\*/);
+  assert.match(kt, /Owner attestation[^\n]*expires after 7 days[^\n]*\*\*not independent approval\*\*/);
+  assert.match(kt, /only in a private repository/);
+  for (const id of ["V-CN-03", "V-AG-02", "V-AG-03"]) assert.ok(kt.includes(id), id);
+});
+test("README Quick start states the Node.js version and clones this repository or the reader's fork", () => {
+  const offline = section(read("README.md"), "### Safe first path: read the source and run offline validation (no cloud, no secrets)");
+  assert.match(offline, /\*\*Node\.js 24 or later\*\*/);
+  assert.equal(JSON.parse(read("package.json")).engines.node, ">=24", "README and package.json agree on the Node.js version");
+  assert.match(offline, /git clone <URL of this repository or of your fork>\n/);
+});
+test("LICENSE is the standard MIT text; trademark and non-affiliation wording lives in the README", () => {
+  const l = read("LICENSE");
+  assert.match(l, /^MIT License\n\nCopyright \(c\) 2026 Godmode5000 and contributors\n\nPermission is hereby granted/);
+  assert.ok(l.endsWith("OTHER DEALINGS IN THE\nSOFTWARE.\n"), "nothing after the MIT text");
+  assert.doesNotMatch(l, /trademark|Microsoft/i);
+  const lic = section(read("README.md"), "## Licence and independence");
+  assert.match(lic, /not affiliated with or endorsed by Microsoft/);
+  assert.match(lic, /Microsoft, Dynamics 365, Dataverse, Power Platform, Copilot Studio, Microsoft Entra, and Azure are trademarks of the Microsoft group of companies/);
+});
+test("SECURITY.md points to private vulnerability reporting; .github/CONTRIBUTING.md points to the contributing guide", () => {
+  const s = read("SECURITY.md");
+  assert.match(s, /private vulnerability reporting/);
+  assert.match(s, /\*\*Report a vulnerability\*\* \(\[direct link\]\(\.\.\/\.\.\/security\/advisories\/new\)\)/);
+  assert.match(s, /Do not open a public issue/);
+  assert.match(s, /\[docs\/security\.md\]\(docs\/security\.md\)/);
+  const c = read(".github/CONTRIBUTING.md");
+  assert.match(c, /\[docs\/contributing\.md\]\(\.\.\/docs\/contributing\.md\)/);
+  assert.match(c, /\[SECURITY\.md\]\(\.\.\/SECURITY\.md\)/);
+  for (const f of ["SECURITY.md", ".github/CONTRIBUTING.md"]) assert.doesNotMatch(read(f), /github\.com\/[A-Za-z0-9-]+\/d365-cs-|d365-cs-demo-lab-[a-z]/, `${f}: no repository URL or name`);
 });
 
 // ---- Public-preview hardening: positioning, M0-B reclassified, user guidance, release plan ----
