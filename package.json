@@ -18,7 +18,7 @@
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"factory/src/**\" --test-coverage-lines=90 \"tests/**/*.test.ts\""
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.5",
     "typescript": "^7.0.2"
   },
   "dependencies": {
